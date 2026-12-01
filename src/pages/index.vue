@@ -1,26 +1,21 @@
 <template>
-    <section class="min-h-screen bg-page pb-[calc(56px+env(safe-area-inset-bottom)+16px)]">
-        <!-- 顶部：督办 / 备忘录 切换（仅登记页显示） -->
-        <div v-if="activeTab !== 'query'" class="sticky top-0 z-30 bg-page/95 backdrop-blur-xl">
+    <section class="min-h-screen bg-page pb-[calc(env(safe-area-inset-bottom)+24px)]">
+        <!-- 顶部：督办 / 备忘录 / 查询 切换 -->
+        <div class="sticky top-0 z-30 bg-page/95 backdrop-blur-xl">
             <div class="mx-auto w-full max-w-md px-4 pb-3 pt-5">
-                <div role="tablist" aria-label="登记类型" class="relative grid grid-cols-2 rounded-lg bg-[#E8E9EB] p-1">
+                <div role="tablist" aria-label="页面切换" class="relative grid grid-cols-3 rounded-lg bg-[#E8E9EB] p-1">
                     <span
-                        class="pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-0.5rem)/2)] rounded-md bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                        class="pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-0.5rem)/3)] rounded-md bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
                         :class="[
-                            activeTab === 'record' ? 'translate-x-full' : 'translate-x-0',
+                            tabIndicatorClass,
                             isRestoringTab ? 'transition-none' : 'transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]',
                         ]"></span>
-                    <button type="button" role="tab" :aria-selected="activeTab === 'supervise'"
+                    <button v-for="tab in topTabs" :key="tab.value" type="button" role="tab"
+                        :aria-selected="activeTab === tab.value"
                         class="relative z-10 h-9 rounded-md text-[15px] transition-colors duration-200"
-                        :class="activeTab === 'supervise' ? 'font-semibold text-primary-text' : 'font-medium text-ink-secondary'"
-                        @click="switchTab('supervise')">
-                        督办
-                    </button>
-                    <button type="button" role="tab" :aria-selected="activeTab === 'record'"
-                        class="relative z-10 h-9 rounded-md text-[15px] transition-colors duration-200"
-                        :class="activeTab === 'record' ? 'font-semibold text-primary-text' : 'font-medium text-ink-secondary'"
-                        @click="switchTab('record')">
-                        备忘录
+                        :class="activeTab === tab.value ? 'font-semibold text-primary-text' : 'font-medium text-ink-secondary'"
+                        @click="switchTab(tab.value)">
+                        {{ tab.label }}
                     </button>
                 </div>
             </div>
@@ -128,13 +123,16 @@
                         <div data-field="needplan">
                             <div class="flex min-h-[52px] items-center gap-3 px-4 py-2">
                                 <span :class="labelClass('needplan')">是否提报工作方案<span class="ml-0.5 text-rose-600">*</span></span>
-                                <div role="radiogroup" aria-label="是否提报工作方案"
-                                    class="ml-auto grid w-[120px] shrink-0 grid-cols-2 gap-[3px] rounded-lg bg-[#F0F1F3] p-[3px]">
+                                <div role="radiogroup" aria-label="是否提报工作方案" class="ml-auto flex shrink-0 items-center gap-5">
                                     <button v-for="opt in needPlanOptions" :key="opt.value" type="button" role="radio"
                                         :aria-checked="form.needplan === opt.value"
-                                        class="h-[34px] rounded-md text-[15px] transition-colors duration-150"
-                                        :class="form.needplan === opt.value ? 'bg-primary font-semibold text-white' : 'font-medium text-ink-secondary'"
+                                        class="flex h-9 items-center gap-1.5 text-[15px] text-ink"
                                         @click="form.needplan = opt.value">
+                                        <span class="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors duration-150"
+                                            :class="form.needplan === opt.value ? 'border-primary' : 'border-[#C4C6CC]'">
+                                            <span class="h-2.5 w-2.5 rounded-full bg-primary transition-transform duration-150"
+                                                :class="form.needplan === opt.value ? 'scale-100' : 'scale-0'"></span>
+                                        </span>
                                         {{ opt.label }}
                                     </button>
                                 </div>
@@ -249,27 +247,6 @@
             </Transition>
         </div>
 
-        <!-- 底部导航：登记 / 查询 -->
-        <nav aria-label="主导航"
-            class="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-            <div class="mx-auto grid h-14 w-full max-w-md grid-cols-2">
-                <button type="button" :aria-current="activeTab !== 'query' ? 'page' : undefined"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors duration-150"
-                    :class="activeTab !== 'query' ? 'font-semibold text-primary-text' : 'font-medium text-ink-muted'"
-                    @click="switchTab(lastFormTab)">
-                    <PenLine class="h-[22px] w-[22px]" aria-hidden="true" />
-                    登记
-                </button>
-                <button type="button" :aria-current="activeTab === 'query' ? 'page' : undefined"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors duration-150"
-                    :class="activeTab === 'query' ? 'font-semibold text-primary-text' : 'font-medium text-ink-muted'"
-                    @click="switchTab('query')">
-                    <Search class="h-[22px] w-[22px]" aria-hidden="true" />
-                    查询
-                </button>
-            </div>
-        </nav>
-
         <!-- 提交成功：摘要面板 -->
         <van-popup v-model:show="showSuccess" position="bottom" round safe-area-inset-bottom @closed="onSuccessClosed">
             <div class="flex flex-col gap-5 px-5 pb-6 pt-7">
@@ -313,7 +290,7 @@ import { useRoute, useRouter } from 'vue-router'
 import http from '@/utils/http'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { POSITIVE_KPI_OPTIONS, NEGATIVE_KPI_OPTIONS } from '@/enum'
-import { Check, ChevronRight, CircleAlert, LoaderCircle, PenLine, Search, ThumbsUp, X } from 'lucide-vue-next'
+import { Check, ChevronRight, CircleAlert, LoaderCircle, Search, ThumbsUp, X } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -338,8 +315,14 @@ const activeTab = ref(initialTab)
 const tabDirection = ref('right')
 const showCalendar = ref(false)
 const isRestoringTab = ref(false)
-// 底部「登记」回到最近一次使用的登记类型
-const lastFormTab = ref(initialTab === 'query' ? 'supervise' : initialTab)
+
+// 顶部 tab
+const topTabs = [
+    { label: '督办', value: 'supervise' },
+    { label: '备忘录', value: 'record' },
+    { label: '查询', value: 'query' },
+]
+const tabIndicatorClass = computed(() => ['translate-x-0', 'translate-x-full', 'translate-x-[200%]'][tabOrder[activeTab.value]])
 
 const syncTabFromRoute = async () => {
     const routeTab = route.query.tab
@@ -681,12 +664,10 @@ watch(() => route.query.tab, () => {
     syncTabFromRoute()
 })
 
-// 切换督办/备忘录 tab 时同步分类，并记住最近一次的登记类型
+// 切换督办/备忘录 tab 时同步分类
 watch(activeTab, (tab) => {
-    if (tab !== 'query') {
+    if (tab !== 'query')
         form.logsty = tabLogsty(tab)
-        lastFormTab.value = tab
-    }
 })
 
 // 切换分类时只清除校验提示，保留已填写内容
