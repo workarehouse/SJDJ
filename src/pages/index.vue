@@ -377,14 +377,14 @@ const form = reactive({
     kpisty: null, // 明确选择后才有值，用于必填校验
     kpiselect: '', // 具体事项选择
     kpiselectOther: '', // 选择其他时的文本
-    workgoal: '', // 督办：工作目标
-    needplan: '', // 督办：是否提报工作方案 1=是 2=否
+    workgoal: '', // 督办：工作目标 → 后端 eventobj
+    needplan: '', // 督办：是否提报工作方案 → 后端 submitflg（Y=提交 N=不提交）
 })
 
-// 是否提报工作方案选项（对应模版"1.是；2.否"）
+// 是否提报工作方案选项（后端 submitflg：Y 提交 / N 不提交）
 const needPlanOptions = [
-    { label: '是', value: '1' },
-    { label: '否', value: '2' },
+    { label: '是', value: 'Y' },
+    { label: '否', value: 'N' },
 ]
 
 // 类别选项
@@ -601,6 +601,7 @@ const successSummary = computed(() => {
         return [
             { label: '人员', value: names },
             { label: '工作内容', value: data.eventmsg },
+            { label: '工作目标', value: data.workgoal },
             { label: '要求完成时间', value: data.findat },
             { label: '是否提报工作方案', value: needPlanOptions.find(opt => opt.value === data.needplan)?.label ?? '' },
         ]
@@ -634,9 +635,9 @@ const onSubmit = async () => {
             logsty: form.logsty,
             kpistyitem: isSupervise ? '' : kpistyitem,
             toUsers,
-            // TODO: 督办新增字段，字段名待后端确认后替换
+            // 督办专属：工作目标、是否提报工作方案
             ...(isSupervise
-                ? { workgoal: form.workgoal, needplan: form.needplan }
+                ? { eventobj: form.workgoal, submitflg: form.needplan }
                 : {}),
         })
         lastSubmitted.value = {
@@ -644,6 +645,7 @@ const onSubmit = async () => {
             contacts: [...selectedContactsData.value],
             eventmsg: form.eventmsg,
             findat: form.findat,
+            workgoal: form.workgoal,
             needplan: form.needplan,
             kpisty: form.kpisty,
             kpistyitem,

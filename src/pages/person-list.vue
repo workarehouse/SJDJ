@@ -117,6 +117,22 @@
                             {{ item.eventmsg }}
                         </p>
 
+                        <!-- 督办：工作目标 + 是否提报工作方案 -->
+                        <div v-if="item.logsty === '1' && (item.eventobj || item.submitflg)"
+                            class="flex flex-col gap-1.5 rounded-md bg-page px-2.5 py-2">
+                            <div v-if="item.eventobj" class="flex flex-col gap-0.5">
+                                <span class="text-xs font-semibold text-ink-muted">工作目标</span>
+                                <span class="whitespace-pre-wrap break-words text-sm leading-5 text-ink">{{ item.eventobj }}</span>
+                            </div>
+                            <div v-if="item.submitflg" class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-ink-muted">是否提报工作方案</span>
+                                <span class="text-sm font-medium"
+                                    :class="item.submitflg === 'Y' ? 'text-primary-text' : 'text-ink-secondary'">
+                                    {{ item.submitflg === 'Y' ? '是' : '否' }}
+                                </span>
+                            </div>
+                        </div>
+
                         <!-- 备忘录：类别 + 具体事项 -->
                         <div v-if="item.logsty !== '1' && item.kpistyitem" class="flex flex-col gap-0.5 rounded-md px-2.5 py-2"
                             :class="kpiBoxClass(item.kpisty).box">
@@ -224,6 +240,8 @@ function getStateText(state) {
             return '进行中'
         case 'X':
             return '作废'
+        case 'F':
+            return '失败'
         default:
             return state || ''
     }
@@ -236,6 +254,8 @@ function stateBadgeClass(state) {
             return 'bg-warning-soft text-warning'
         case 'B':
             return 'bg-primary-soft text-primary-text'
+        case 'F':
+            return 'bg-error/10 text-error'
         default:
             return 'bg-[#F2F3F5] text-ink-secondary'
     }
