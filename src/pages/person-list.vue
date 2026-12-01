@@ -234,7 +234,7 @@ const personInitial = computed(() => personName.value.charAt(0))
 function getStateText(state) {
     switch (state) {
         case 'C':
-            return '发起中'
+            return '待发起'
         case 'B':
             return '进行中'
         case 'X':
