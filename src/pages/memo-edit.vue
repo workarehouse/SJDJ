@@ -1,115 +1,100 @@
 <template>
-    <section class="pb-28 min-h-screen">
+    <section class="min-h-screen bg-page pb-[calc(env(safe-area-inset-bottom)+24px)]">
         <div class="mx-auto w-full max-w-md">
-
-            <form class="space-y-2 mx-3 pt-3" @submit.prevent="onSubmit">
-                <div
-                    class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06),0_2px_8px_rgba(0,0,0,0.04)]">
-                    <!-- 人员选择 -->
-                    <RouterLink to="/contacts"
-                        class="flex min-h-[52px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-black/[0.06]">
-                        <span class="shrink-0 whitespace-nowrap text-sm font-medium text-slate-700">人员<span
-                                class="ml-0.5 text-rose-500">*</span></span>
-                        <span class="ml-auto flex items-center gap-1.5">
-                            <span v-if="!selectedContactsData.length" class="text-sm text-slate-400">请选择</span>
-                            <span v-else class="flex items-center gap-1.5">
-                                <span class="flex -space-x-2">
-                                    <div v-for="(contact, i) in selectedContactsData.slice(0, 3)" :key="contact.acct"
-                                        class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#267EF0] to-[#1a6ad4] text-[9px] font-bold text-white ring-2 ring-white"
-                                        :style="{ zIndex: 3 - i }">
-                                        <img :src="contact.avatar || defaultAvatar" :alt="contact.usrnam"
-                                            class="h-full w-full object-cover" />
-                                    </div>
-                                    <div v-if="selectedContactsData.length > 3"
-                                        class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[9px] font-bold text-slate-500 ring-2 ring-white">
-                                        +{{ selectedContactsData.length - 3 }}
-                                    </div>
-                                </span>
-                                <span class="text-xs font-medium text-slate-700">
-                                    {{ selectedContactsData.length <= 2 ? contactDisplayText :
-                                        `${selectedContactsData.length} 人` }} </span>
-                                </span>
-                                <svg class="h-3.5 w-3.5 shrink-0 text-[#C7C7CC]" viewBox="0 0 20 20" fill="none">
-                                    <path d="M7 4L13 10L7 16" stroke="currentColor" stroke-width="1.75"
-                                        stroke-linecap="round" stroke-linejoin="round" />
-                                </svg>
+            <!-- 与创建表单（index.vue 备忘录）保持同一套样式 -->
+            <form class="mx-4 flex flex-col gap-3 pt-4" novalidate @submit.prevent="onSubmit">
+                <div class="overflow-hidden rounded-card bg-white shadow-card">
+                    <!-- 人员 -->
+                    <div>
+                        <RouterLink to="/contacts"
+                            class="flex min-h-[52px] items-center gap-3 px-4 py-2.5 transition-colors active:bg-black/[0.04]">
+                            <span :class="labelClass">人员<span class="ml-0.5 text-rose-600">*</span></span>
+                            <span class="ml-auto text-[15px] text-ink-muted">
+                                {{ selectedContactsData.length ? `${selectedContactsData.length} 人` : '请选择' }}
                             </span>
-                    </RouterLink>
-
-                    <div class="mx-4 h-px bg-black/[0.06]"></div>
-
-                    <!-- 内容 -->
-                    <label class="block px-4 pb-3 pt-3">
-                        <div class="mb-2">
-                            <span class="text-sm font-medium text-slate-700">内容<span
-                                    class="ml-0.5 text-rose-500">*</span></span>
-                        </div>
-                        <textarea v-model="form.eventmsg" rows="4" placeholder="请填写详情…"
-                            class="w-full resize-none rounded-xl border border-transparent bg-slate-50/80 px-3 py-2.5 text-sm leading-6 text-slate-800 placeholder:text-[#C7C7CC] transition-colors focus-visible:border-[#267EF0]/40 focus-visible:bg-white focus-visible:outline-none"></textarea>
-                    </label>
-
-                    <div class="mx-4 h-px bg-black/[0.06]"></div>
-
-                    <!-- 类别 -->
-                    <div class="px-4 py-2.5">
-                        <div class="flex min-h-[52px] items-center gap-3">
-                            <span class="shrink-0 whitespace-nowrap text-sm font-medium text-slate-700">类别<span
-                                    class="ml-0.5 text-rose-500">*</span></span>
-                            <div class="ml-auto flex items-center gap-2">
-                                <button type="button"
-                                    class="rounded-full border px-3 py-1 text-xs font-medium transition-all"
-                                    :class="form.kpisty === 1 ? 'border-transparent bg-[#26BF4C] text-white shadow-[0_1px_4px_rgba(38,191,76,0.4)]' : 'border-[#C7C7CC]/50 bg-white/60 text-[#8E8E93]'"
-                                    @click="form.kpisty = 1">
-                                    正向表现
-                                </button>
-                                <button type="button"
-                                    class="rounded-full border px-3 py-1 text-xs font-medium transition-all"
-                                    :class="form.kpisty === -1 ? 'border-transparent bg-[#FF4650] text-white shadow-[0_1px_4px_rgba(255,70,80,0.4)]' : 'border-[#C7C7CC]/50 bg-white/60 text-[#8E8E93]'"
-                                    @click="form.kpisty = -1">
-                                    负向问题
-                                </button>
-                            </div>
-                        </div>
-                        <!-- 选择后显示具体事项下拉（另起一行） -->
-                        <div v-if="form.kpisty !== null" class="mt-2 px-0">
-                            <select v-model="form.kpiselect"
-                                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
-                                <option value="">请选择具体事项</option>
-                                <option v-for="opt in form.kpisty === 1 ? positiveOptions : negativeOptions" :key="opt"
-                                    :value="opt">{{ opt }}</option>
-                                <option value="其他">其他</option>
-                            </select>
-                            <input v-if="form.kpiselect === '其他'" v-model="form.kpiselectOther" type="text"
-                                placeholder="请填写其他事项"
-                                class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            <ChevronRight class="h-4 w-4 shrink-0 text-[#9A9CA3]" aria-hidden="true" />
+                        </RouterLink>
+                        <div v-if="selectedContactsData.length" class="flex flex-wrap gap-2 px-4 pb-3">
+                            <span v-for="contact in selectedContactsData" :key="contact.acct"
+                                class="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#F2F3F5] pl-1.5 pr-3">
+                                <img :src="contact.avatar || defaultAvatar" alt=""
+                                    class="h-7 w-7 shrink-0 rounded-full object-cover" />
+                                <span class="text-[15px] text-ink">{{ contact.usrnam }}</span>
+                            </span>
                         </div>
                     </div>
-                </div>
-            </form>
-        </div>
 
-        <!-- 提交按钮 -->
-        <div class="fixed inset-x-0 bottom-0 bg-[#F5F6F7]/90 backdrop-blur-xl">
-            <div class="mx-auto w-full max-w-md px-4 pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-                <button type="button" @click="onSubmit" :disabled="isSubmitting || submitSuccess"
-                    class="h-12 w-full rounded-[14px] bg-[#267EF0] text-[15px] font-semibold tracking-wide text-white shadow-[0_4px_16px_rgba(38,126,240,0.38)] transition-all active:scale-[0.98] active:bg-[#1a6ad4] disabled:opacity-60 disabled:active:scale-100">
-                    <span v-if="isSubmitting" class="flex items-center justify-center gap-2">
-                        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                            <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                        </svg>
-                        提交中…
-                    </span>
-                    <span v-else-if="submitSuccess" class="flex items-center justify-center gap-2">
-                        <svg class="h-4 w-4 text-white" viewBox="0 0 20 20" fill="none">
-                            <path d="M5 10.5L9 14.5L15 7.5" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                        提交成功
-                    </span>
-                    <span v-else>保存</span>
+                    <div class="mx-4 h-px bg-line"></div>
+
+                    <!-- 内容 -->
+                    <label class="block px-4 py-3">
+                        <span class="mb-2 block" :class="labelClass">内容<span class="ml-0.5 text-rose-600">*</span></span>
+                        <textarea v-model="form.eventmsg" v-autosize rows="4" :maxlength="MSG_MAX" placeholder="请填写详情…"
+                            class="block w-full resize-none overflow-hidden rounded-lg border-0 bg-page px-3 py-2.5 text-[15px] leading-6 text-ink placeholder:text-[#9A9CA3] transition-colors duration-150 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+                        <span class="mt-1.5 flex justify-end text-xs text-ink-muted">
+                            {{ (form.eventmsg || '').length }}/{{ MSG_MAX }}
+                        </span>
+                    </label>
+
+                    <div class="mx-4 h-px bg-line"></div>
+
+                    <!-- 类别 -->
+                    <div class="px-4 py-3.5">
+                        <span :class="labelClass">类别<span class="ml-0.5 text-rose-600">*</span></span>
+                        <div class="mt-3 grid grid-cols-2 gap-2.5">
+                            <button v-for="opt in kpiTypeOptions" :key="opt.value" type="button"
+                                :aria-pressed="form.kpisty === opt.value"
+                                class="flex min-h-[60px] items-center gap-2.5 rounded-lg border-[1.5px] p-3 text-left transition-colors duration-200"
+                                :class="kpiCardClass(opt.value)" @click="form.kpisty = opt.value">
+                                <span class="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md transition-colors duration-200"
+                                    :class="kpiIconClass(opt.value)" aria-hidden="true">
+                                    <component :is="opt.icon" class="h-[18px] w-[18px]" />
+                                </span>
+                                <span class="text-base font-semibold">{{ opt.label }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 具体事项单选列表 -->
+                    <Transition enter-active-class="transition-all duration-200 ease-out"
+                        enter-from-class="-translate-y-1 opacity-0" leave-active-class="transition-all duration-150 ease-in"
+                        leave-to-class="-translate-y-1 opacity-0">
+                        <div v-if="hasKpisty">
+                            <div class="mx-4 h-px bg-line"></div>
+                            <div class="px-4 pb-1.5 pt-3.5 text-[13px] font-semibold text-ink-muted">请选择具体事项</div>
+                            <div role="radiogroup" aria-label="具体事项">
+                                <div v-for="(opt, i) in kpiItemOptions" :key="opt"
+                                    class="transition-colors duration-150"
+                                    :class="[i > 0 ? 'border-t border-line' : '', form.kpiselect === opt ? kpiTone.tint : 'bg-white']">
+                                    <button type="button" role="radio" :aria-checked="form.kpiselect === opt"
+                                        class="flex min-h-[48px] w-full items-start gap-3 px-4 py-[13px] text-left"
+                                        :class="form.kpiselect === opt ? '' : 'active:bg-black/[0.03]'"
+                                        @click="form.kpiselect = opt">
+                                        <span class="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150"
+                                            :class="form.kpiselect === opt ? kpiTone.border : 'border-[#B8BBC2]'" aria-hidden="true">
+                                            <span class="h-2.5 w-2.5 rounded-full transition-transform duration-150"
+                                                :class="[kpiTone.dot, form.kpiselect === opt ? 'scale-100' : 'scale-0']"></span>
+                                        </span>
+                                        <span class="flex-1 text-[15px] leading-[22px] text-ink">{{ opt }}</span>
+                                    </button>
+                                    <div v-if="opt === '其他' && form.kpiselect === '其他'" class="-mt-1 pb-3 pl-12 pr-4">
+                                        <input v-model="form.kpiselectOther" type="text" aria-label="其他" placeholder="请填写"
+                                            class="h-10 w-full rounded-lg border border-black/10 bg-white px-3 text-[15px] text-ink shadow-none placeholder:text-[#9A9CA3] transition-colors focus:border-primary/60 focus:outline-none focus:ring-0" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </Transition>
+                </div>
+
+                <!-- 保存按钮：跟随在表单下方 -->
+                <button type="submit" :disabled="isSubmitting || submitSuccess"
+                    class="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold tracking-wide text-white transition-[transform,background-color,opacity] duration-150 active:scale-[0.98] active:bg-primary-text disabled:opacity-60 disabled:active:scale-100">
+                    <LoaderCircle v-if="isSubmitting" class="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Check v-else-if="submitSuccess" class="h-4 w-4" :stroke-width="2.6" aria-hidden="true" />
+                    {{ isSubmitting ? '提交中…' : submitSuccess ? '保存成功' : '保存' }}
                 </button>
-            </div>
+            </form>
         </div>
     </section>
 </template>
@@ -123,6 +108,15 @@ import { useContactSelectionStore } from '@/store/contactSelection'
 import { useFormStore } from '@/store/form'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { POSITIVE_KPI_OPTIONS, NEGATIVE_KPI_OPTIONS, getAllKpiOptions } from '@/enum'
+import { Check, ChevronRight, CircleAlert, LoaderCircle, ThumbsUp } from 'lucide-vue-next'
+
+const MSG_MAX = 500
+
+// 后端返回的 kpisty 可能是字符串，统一转为数字 1 / -1，未选为 ''
+const normalizeKpisty = (value) => {
+    const num = Number(value)
+    return num === 1 || num === -1 ? num : ''
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -143,7 +137,7 @@ if (!formStore.id) {
     formStore.setForm({
         id: route.query.id || initData.id || '',
         eventmsg: initData.eventmsg || '',
-        kpisty: initData.kpisty ?? '',
+        kpisty: normalizeKpisty(initData.kpisty),
         logsty: initData.logsty ?? '',
         kpiselect: initData.kpiselect || '',
         kpiselectOther: initData.kpiselectOther || '',
@@ -170,9 +164,53 @@ const initializeKpistyItem = () => {
 
 const contactSelectionStore = useContactSelectionStore()
 
-// 使用从 enum 导入的正向/负向事项
-const positiveOptions = POSITIVE_KPI_OPTIONS
-const negativeOptions = NEGATIVE_KPI_OPTIONS
+// ===== 类别 / 具体事项：样式与创建表单（index.vue）一致 =====
+const labelClass = 'shrink-0 whitespace-nowrap text-[15px] font-medium text-ink'
+
+// 文本域随内容自动撑高
+const resizeTextarea = (el) => {
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+}
+const vAutosize = {
+    mounted(el) {
+        resizeTextarea(el)
+        el.addEventListener('input', () => resizeTextarea(el))
+    },
+    updated(el) {
+        resizeTextarea(el)
+    },
+}
+
+const kpiTypeOptions = [
+    { label: '正向表现', value: 1, icon: ThumbsUp },
+    { label: '负向问题', value: -1, icon: CircleAlert },
+]
+
+const hasKpisty = computed(() => form.kpisty === 1 || form.kpisty === -1)
+
+// 具体事项：按正向/负向切换，末尾追加「其他」
+const kpiItemOptions = computed(() => {
+    const list = form.kpisty === 1 ? POSITIVE_KPI_OPTIONS : NEGATIVE_KPI_OPTIONS
+    return [...list, '其他']
+})
+
+// 当前类别对应的选中色：正向=绿，负向=中性蓝
+const kpiTone = computed(() => form.kpisty === 1
+    ? { tint: 'bg-[#F1FAF4]', border: 'border-success', dot: 'bg-success' }
+    : { tint: 'bg-[#F3F7FE]', border: 'border-primary', dot: 'bg-primary' })
+
+const kpiCardClass = (value) => {
+    if (form.kpisty === value)
+        return value === 1 ? 'border-success bg-success-soft text-success' : 'border-primary bg-primary-soft text-primary-text'
+    return 'border-[#E6E7EA] bg-white text-ink active:bg-black/[0.03]'
+}
+
+const kpiIconClass = (value) => {
+    if (form.kpisty === value)
+        return value === 1 ? 'bg-success text-white' : 'bg-primary text-white'
+    return 'bg-[#F2F3F5] text-ink-secondary'
+}
 
 // 人员选择数据改为 revusr 字段
 const selectedContactsData = ref(Array.isArray(initData.revusr) ? initData.revusr : [])
