@@ -1,7 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 const animate = require('tailwindcss-animate')
 const defaultTheme = require('tailwindcss/defaultTheme')
-const colors = require('tailwindcss/colors')
+
+// 颜色取自 src/style/main.css 中的 :root 变量（RGB 三元组），支持 bg-primary/10 这类透明度写法
+const token = name => `rgb(var(--c-${name}) / <alpha-value>)`
 
 export default {
     darkMode: ['class'],
@@ -9,13 +11,33 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Inter var', ...defaultTheme.fontFamily.sans]
+                sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', '"Helvetica Neue"', ...defaultTheme.fontFamily.sans]
             },
             colors: {
-                primary: colors.indigo
+                // 品牌蓝：图标、选中描边、装饰
+                brand: token('brand'),
+                primary: {
+                    // 按钮底色（白字对比度 4.8:1）
+                    DEFAULT: token('primary'),
+                    // 链接、选中文字（对比度 5.2:1）
+                    text: token('primary-text'),
+                    // 选中底色、次按钮
+                    soft: token('primary-soft'),
+                },
+                success: { DEFAULT: token('success'), soft: token('success-soft') },
+                danger: { DEFAULT: token('danger'), soft: token('danger-soft') },
+                // 校验提示文字
+                error: token('error'),
+                warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
+                ink: { DEFAULT: token('ink'), secondary: token('ink-secondary'), muted: token('ink-muted') },
+                page: token('page'),
+                line: token('line'),
+            },
+            borderRadius: {
+                card: '10px',
             },
             boxShadow: {
-                'card': '0 1px 3px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04)',
+                'card': '0 1px 2px rgba(0,0,0,0.05)',
                 'card-elevated': '0 2px 10px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06)',
                 'button-primary': '0 4px 16px rgba(38,126,240,0.38)',
             },
@@ -27,11 +49,18 @@ export default {
                 'accordion-up': {
                     from: { height: 'var(--radix-accordion-content-height)' },
                     to: { height: 0 }
+                },
+                // 校验失败时出错卡片左右抖动
+                shake: {
+                    '0%, 100%': { transform: 'translateX(0)' },
+                    '20%, 60%': { transform: 'translateX(-6px)' },
+                    '40%, 80%': { transform: 'translateX(6px)' }
                 }
             },
             animation: {
                 'accordion-down': 'accordion-down 0.2s ease-out',
-                'accordion-up': 'accordion-up 0.2s ease-out'
+                'accordion-up': 'accordion-up 0.2s ease-out',
+                shake: 'shake 0.3s ease-in-out'
             }
         }
     },

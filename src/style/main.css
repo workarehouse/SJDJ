@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 设计变量：RGB 三元组，由 tailwind.config.js 映射为 bg-primary / text-ink 等类名 */
+:root {
+    --c-brand: 38 126 240; /* #267EF0 */
+    --c-primary: 31 111 224; /* #1F6FE0 */
+    --c-primary-text: 26 106 212; /* #1A6AD4 */
+    --c-primary-soft: 234 242 254; /* #EAF2FE */
+    --c-success: 23 128 58; /* #17803A */
+    --c-success-soft: 233 247 238; /* #E9F7EE */
+    --c-danger: 200 30 54; /* #C81E36 */
+    --c-danger-soft: 253 236 238; /* #FDECEE */
+    --c-error: 180 35 47; /* #B4232F */
+    --c-warning: 138 75 8; /* #8A4B08 */
+    --c-warning-soft: 254 243 226; /* #FEF3E2 */
+    --c-ink: 28 28 30; /* #1C1C1E */
+    --c-ink-secondary: 75 75 80; /* #4B4B50 */
+    --c-ink-muted: 110 110 115; /* #6E6E73 */
+    --c-page: 245 246 247; /* #F5F6F7 */
+    --c-line: 240 241 243; /* #F0F1F3 */
+
+    /* Vant 弹层圆角与主色 */
+    --van-popup-round-radius: 12px;
+    --van-primary-color: #1f6fe0;
+}
+
 html,
 body,
 #app {
@@ -12,6 +36,10 @@ body,
 
 html {
     background-color: #f5f6f7;
+}
+
+body {
+    @apply font-sans text-ink antialiased;
 }
 
 /* 滚动条美化 */
@@ -27,4 +55,16 @@ html {
 ::-webkit-scrollbar-track {
     @apply bg-gray-900;
     @apply h-full;
+}
+
+/* 系统开启「减少动态效果」时，去掉位移类动画 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

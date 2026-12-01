@@ -1,91 +1,60 @@
 <template>
-    <section class="min-h-screen pb-10" style="background: #F5F6F7">
+    <section class="min-h-screen bg-page pb-10">
         <!-- 顶部介绍栏 -->
-        <div class="bg-white px-4 pt-5 pb-4 shadow-[0_1px_0_0_#e2e8f0]">
-            <!-- 头像 + 基本信息 -->
-            <div class="flex items-center gap-3.5">
+        <div class="bg-white px-4 pb-[18px] pt-5">
+            <div class="mx-auto flex w-full max-w-md items-center gap-3.5">
                 <!-- 头像 -->
-                <div class="relative shrink-0">
-                    <div v-if="personAvatar && !avatarLoadError"
-                        class="h-14 w-14 overflow-hidden rounded-xl   shadow-sm ring-1 ring-slate-200">
-                        <img :src="personAvatar" :alt="personName" class="h-full w-full object-cover"
-                            @error="avatarLoadError = true" />
-                    </div>
-                    <div v-else
-                        class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#267EF0]/10 shadow-sm ring-1 ring-[#267EF0]/20">
-                        <span class="text-2xl font-bold text-[#267EF0]">{{ personInitial }}</span>
+                <div class="shrink-0">
+                    <img v-if="personAvatar && !avatarLoadError" :src="personAvatar" :alt="personName"
+                        class="h-14 w-14 rounded-card object-cover ring-1 ring-black/5" @error="avatarLoadError = true" />
+                    <div v-else class="flex h-14 w-14 items-center justify-center rounded-card bg-primary-soft">
+                        <span class="text-[22px] font-bold text-primary-text">{{ personInitial }}</span>
                     </div>
                 </div>
                 <!-- 名字 + 职位 -->
                 <div class="min-w-0 flex-1">
-                    <h2 class="truncate text-base font-bold leading-tight text-slate-900">{{ personName }}</h2>
-                    <p v-if="personPost" class="mt-0.5 truncate text-xs text-slate-500">{{ personPost }}</p>
-                    <p v-else class="mt-0.5 text-xs text-slate-300">暂无职位信息</p>
+                    <h2 class="truncate text-xl font-bold leading-7 text-ink">{{ personName }}</h2>
+                    <p v-if="personPost" class="mt-0.5 truncate text-sm text-ink-muted">{{ personPost }}</p>
+                    <p v-else class="mt-0.5 text-sm text-ink-muted/70">暂无职位信息</p>
                 </div>
             </div>
-
         </div>
 
-        <!-- Header -->
-        <div class="sticky top-0 z-20 bg-white shadow-[0_1px_0_0_#e2e8f0]">
-
-            <!-- Tabs + filter row -->
-            <div class="flex items-center justify-between px-4 py-2">
-                <!-- iOS Segmented Control -->
-                <div class="relative flex rounded-lg bg-slate-100 p-0.5">
-                    <!-- 滑动指示器 -->
+        <!-- 筛选栏 -->
+        <div class="sticky top-0 z-20 bg-page/95 backdrop-blur-xl">
+            <div class="mx-auto flex w-full max-w-md items-center gap-2 px-4 py-3">
+                <!-- 类型切换 -->
+                <div role="tablist" aria-label="记录类型"
+                    class="relative grid min-w-0 flex-1 grid-cols-3 rounded-lg bg-[#E8E9EB] p-[3px]">
                     <span
-                        class="pointer-events-none absolute inset-y-0.5 w-1/3 rounded-md bg-white shadow-sm transition-transform duration-200 ease-out"
+                        class="pointer-events-none absolute inset-y-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-md bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] transition-transform duration-200 ease-out"
                         :style="{ transform: `translateX(${activeTypeIndex * 100}%)` }"></span>
-                    <button @click="activeType = 'all'"
-                        class="relative z-10 flex-1 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150"
-                        :class="activeType === 'all' ? 'text-slate-800' : 'text-slate-400'">
-                        全部 {{ recordCount }}
-                    </button>
-                    <button @click="activeType = '1'"
-                        class="relative z-10 flex-1 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150"
-                        :class="activeType === '1' ? 'text-slate-800' : 'text-slate-400'">
-                        督办 {{ superviseCount }}
-                    </button>
-                    <button @click="activeType = '2'"
-                        class="relative z-10 flex-1 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150"
-                        :class="activeType === '2' ? 'text-slate-800' : 'text-slate-400'">
-                        备忘录 {{ noteCount }}
+                    <button v-for="tab in typeTabs" :key="tab.value" type="button" role="tab"
+                        :aria-selected="activeType === tab.value"
+                        class="relative z-10 h-[34px] whitespace-nowrap rounded-md text-[13px] transition-colors duration-150"
+                        :class="activeType === tab.value ? 'font-semibold text-ink' : 'font-medium text-ink-secondary'"
+                        @click="activeType = tab.value">
+                        {{ tab.label }} {{ tab.count }}
                     </button>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <!-- 搜索图标按钮 -->
-                    <button type="button" @click="toggleSearch"
-                        class="flex h-6 w-6 items-center justify-center rounded-md border transition-colors"
-                        :class="showSearch || keyword ? 'border-[#267EF0]/40 bg-[#267EF0]/10 text-[#267EF0]' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'">
-                        <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                                clip-rule="evenodd" />
-                        </svg>
+                <!-- 关键字搜索 -->
+                <button type="button" aria-label="关键字搜索" @click="toggleSearch"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors"
+                    :class="showSearch || keyword ? 'bg-primary-soft text-primary-text' : 'bg-white text-ink-secondary shadow-card'">
+                    <Search class="h-[18px] w-[18px]" aria-hidden="true" />
+                </button>
+                <!-- 日期筛选：清除按钮内嵌 -->
+                <div class="flex h-10 shrink-0 items-center rounded-lg transition-colors"
+                    :class="hasDateFilter ? 'bg-primary-soft text-primary-text' : 'bg-white text-ink-secondary shadow-card'">
+                    <button type="button" class="flex h-full items-center gap-1 pl-2.5 pr-2 text-[13px] font-medium"
+                        @click="showDatePicker = true">
+                        <CalendarDays class="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span class="whitespace-nowrap">{{ hasDateFilter ? dateRange : '日期筛选' }}</span>
                     </button>
-                    <!-- 日期筛选按钮：固定宽度，清除按钮内嵌 -->
-                    <div class="flex h-6 items-center rounded-md border transition-colors"
-                        :class="hasDateFilter ? 'border-[#267EF0]/40 bg-[#267EF0]/10 text-[#267EF0]' : 'border-slate-200 bg-white text-slate-500'">
-                        <button type="button" @click="showDatePicker = true"
-                            class="flex items-center gap-1 pl-2 pr-1.5 text-[11px] font-medium">
-                            <svg class="h-3 w-3 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z"
-                                    clip-rule="evenodd" />
-                            </svg>
-                            <span class=" truncate text-center">{{ hasDateFilter ? dateRange : '日期筛选' }}</span>
-                        </button>
-                        <!-- 内嵌清除按钮 -->
-                        <button v-if="hasDateFilter" type="button" @click.stop="clearDateFilter"
-                            class="flex h-full items-center border-l border-[#267EF0]/20 px-1.5 transition-colors hover:bg-[#267EF0]/20">
-                            <svg class="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                    clip-rule="evenodd" />
-                            </svg>
-                        </button>
-                    </div>
+                    <button v-if="hasDateFilter" type="button" aria-label="清除日期筛选" @click.stop="clearDateFilter"
+                        class="flex h-full items-center border-l border-primary-text/20 px-2 transition-colors active:bg-primary-text/10">
+                        <X class="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                 </div>
             </div>
 
@@ -94,148 +63,122 @@
                 enter-from-class="opacity-0 -translate-y-1" enter-to-class="opacity-100 translate-y-0"
                 leave-active-class="transition-all duration-150 ease-in" leave-from-class="opacity-100 translate-y-0"
                 leave-to-class="opacity-0 -translate-y-1">
-                <div v-if="showSearch" class="border-t border-slate-100 px-4 py-2.5">
+                <div v-if="showSearch" class="mx-auto w-full max-w-md px-4 pb-3">
                     <div class="relative flex items-center">
-                        <svg class="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" viewBox="0 0 20 20"
-                            fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                                clip-rule="evenodd" />
-                        </svg>
+                        <Search class="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted" aria-hidden="true" />
                         <input ref="searchInputRef" v-model="keyword" type="text" placeholder="关键字搜索…"
-                            class="w-full cursor-text rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-800 placeholder-slate-400 outline-none transition-all duration-200 focus:border-[#267EF0]/40 focus:bg-white focus:ring-2 focus:ring-[#267EF0]/10"
+                            class="h-10 w-full rounded-lg border-0 bg-white py-2 pl-9 pr-9 text-sm text-ink shadow-card placeholder:text-[#9A9CA3] transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/20"
                             @input="onKeywordInput" />
-                        <button v-if="keyword" type="button" @click="clearKeyword"
-                            class="absolute right-2.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-slate-300 text-white transition-colors duration-150 hover:bg-slate-500">
-                            <svg class="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                    clip-rule="evenodd" />
-                            </svg>
+                        <button v-if="keyword" type="button" aria-label="清空关键字" @click="clearKeyword"
+                            class="absolute right-2 flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition-colors active:bg-black/5">
+                            <CircleX class="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
             </Transition>
         </div>
 
-        <!-- Records -->
-        <div class="mx-auto w-full max-w-md px-3 pt-4 space-y-3">
-            <article v-for="item in filteredPersonRecords" :key="item.id"
-                class="cursor-pointer overflow-hidden rounded-xl bg-white shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
-                @click="onRecordClick(item)">
+        <!-- 记录列表 -->
+        <div class="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-1">
+            <TransitionGroup enter-active-class="transition-all duration-200 ease-out"
+                enter-from-class="opacity-0 translate-y-1" leave-active-class="hidden">
+                <article v-for="item in filteredPersonRecords" :key="item.id"
+                    class="overflow-hidden rounded-card bg-white shadow-card transition-colors"
+                    :class="item.logsty == 2 ? 'cursor-pointer active:bg-white/70' : ''" @click="onRecordClick(item)">
+                    <div class="flex flex-col gap-2.5 px-4 py-3.5">
+                        <!-- 类型 + 状态 + 操作 -->
+                        <div class="flex min-h-[32px] items-center gap-2">
+                            <span class="text-[13px] font-bold"
+                                :class="item.logsty === '1' ? 'text-primary-text' : 'text-ink-secondary'">
+                                {{ item.logstytxt }}
+                            </span>
+                            <span v-if="item.logsty === '1' && getStateText(item.state)"
+                                class="inline-flex h-[22px] items-center rounded px-2 text-xs font-semibold"
+                                :class="stateBadgeClass(item.state)">
+                                {{ getStateText(item.state) }}
+                            </span>
 
-                <!-- Card Body -->
-                <div class="px-4 pt-3 pb-3.5">
-                    <!-- 类型行 -->
-                    <div class="mb-2.5 flex items-center gap-2">
-                        <!-- 类型：iOS SF Symbol 风格胶囊，纯色填充 + 系统字重 -->
-                        <span class="inline-flex items-center gap-1 py-[3px] text-[12px] font-semibold"
-                            :class="item.logsty === '1' ? 'text-[#267EF0]' : 'text-[#8E8E93]'"
-                            style="-webkit-font-smoothing: antialiased; letter-spacing: -0.1px;">
-                            {{ item.logstytxt }}
-                        </span>
-                        <!-- 状态：极弱，斜杠前缀纯文字 -->
-                        <span v-if="item.logsty === '1'" class="text-[11px] text-slate-300">
-                            / {{ getStateText(item.state) }}
-                        </span>
+                            <button v-if="item.logsty == 1 && item.state == 'C'" type="button"
+                                :disabled="bpmLoadingId === item.id" @click.stop="onCreteBPM(item)"
+                                class="ml-auto flex h-8 items-center gap-1 rounded-md bg-primary px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-60 disabled:active:scale-100">
+                                <LoaderCircle v-if="bpmLoadingId === item.id" class="h-4 w-4 animate-spin" aria-hidden="true" />
+                                <span>发起</span>
+                            </button>
+                            <button v-if="item.logsty == 1 && item.state == 'B'" type="button" @click.stop="onGoBPM(item)"
+                                class="ml-auto flex h-8 items-center gap-0.5 rounded-md bg-primary-soft pl-3 pr-2 text-sm font-semibold text-primary-text transition-transform duration-150 active:scale-95">
+                                查看流程
+                                <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                        </div>
 
-                        <button v-if="item.logsty == 1 && item.state == 'C'" @click="onCreteBPM(item)"
-                            :disabled="bpmLoadingId === item.id"
-                            class="ml-auto rounded-md bg-[#267EF0] px-3 py-1 text-xs font-semibold text-white shadow-sm transition-all duration-150 active:scale-95 active:bg-[#1a6ad4] focus:outline-none focus:ring-2 focus:ring-[#267EF0]/30 focus:ring-offset-1 disabled:opacity-60 disabled:active:scale-100 flex items-center gap-1">
-                            <svg v-if="bpmLoadingId === item.id" class="h-4 w-4 animate-spin" viewBox="0 0 24 24"
-                                fill="none">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    stroke-width="3" />
-                                <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                            </svg>
-                            <span>发起</span>
-                        </button>
+                        <!-- 内容 -->
+                        <p class="whitespace-pre-wrap break-words text-[15px] leading-[23px]"
+                            :class="item.logsty === '1' && item.state === 'X' ? 'text-ink-muted line-through' : 'text-ink'">
+                            {{ item.eventmsg }}
+                        </p>
+
+                        <!-- 备忘录：类别 + 具体事项 -->
+                        <div v-if="item.logsty !== '1' && item.kpistyitem" class="flex flex-col gap-0.5 rounded-md px-2.5 py-2"
+                            :class="kpiBoxClass(item.kpisty).box">
+                            <span class="text-xs font-semibold" :class="kpiBoxClass(item.kpisty).label">{{ item.kpistytxt }}</span>
+                            <span class="text-sm leading-5 text-ink">{{ item.kpistyitem }}</span>
+                        </div>
+
+                        <!-- 日期信息 -->
+                        <div class="grid gap-3 border-t border-line pt-2.5"
+                            :class="item.logsty === '1' ? 'grid-cols-3' : 'grid-cols-2'">
+                            <template v-if="item.logsty === '1'">
+                                <div class="min-w-0">
+                                    <p class="text-xs text-ink-muted">下达日期</p>
+                                    <p class="mt-0.5 text-[13px] leading-[18px] text-ink">{{ formatDateTime(item.credat) }}</p>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-ink-muted">计划完成日期</p>
+                                    <!-- 进行中且已过计划完成日期：标红 -->
+                                    <p class="mt-0.5 text-[13px] leading-[18px]"
+                                        :class="isOverdue(item) ? 'font-semibold text-error' : 'text-ink'">{{ item.findat }}</p>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-ink-muted">创建人</p>
+                                    <p class="mt-0.5 truncate text-[13px] leading-[18px] text-ink">{{ item.creusrnam }}</p>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-ink-muted">记录时间</p>
+                                    <p class="mt-0.5 text-[13px] leading-[18px] text-ink">{{ formatDateTime(item.credat) }}</p>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-ink-muted">创建人</p>
+                                    <p class="mt-0.5 truncate text-[13px] leading-[18px] text-ink">{{ item.creusrnam }}</p>
+                                </div>
+                            </template>
+                        </div>
                     </div>
-                    <!-- 内容 -->
-                    <p class="text-sm leading-relaxed text-slate-800 mb-0 inline">
-                        {{ item.eventmsg }}
-                        <button v-if="item.logsty == 1 && item.state == 'B'" @click.stop="onGoBPM(item)"
-                            class="align-baseline inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#267EF0] transition-all duration-150 hover:bg-[#267EF0]/10 active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#267EF0]/30 focus:ring-offset-1 ml-1"
-                            style="letter-spacing: 0.02em;">
-                            查看流程
-                            <svg class="h-3.5 w-3 text-[#267EF0]" fill="none" stroke="currentColor" stroke-width="2"
-                                viewBox="0 0 20 20">
-                                <path d="M7 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </button>
-                    </p>
+                </article>
+            </TransitionGroup>
 
-                    <!-- 日期信息 -->
-                    <div class="mt-3 border-t border-slate-100 pt-2.5">
-                        <template v-if="item.logsty === '1'">
-                            <div class="grid grid-cols-3 gap-x-8 gap-y-1">
-                                <div>
-                                    <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">下达日期</p>
-                                    <p class="mt-0.5 text-xs  text-slate-700">{{ formatDateTime(item.credat) }}</p>
-                                </div>
-                                <div>
-                                    <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">计划完成日期</p>
-                                    <p class="mt-0.5 text-xs  text-slate-700">{{ item.findat }}</p>
-                                </div>
-                                <div>
-                                    <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">创建人</p>
-                                    <p class="mt-0.5 text-xs  text-slate-700">{{ item.creusrnam }}</p>
-                                </div>
-                            </div>
-                        </template>
-                        <template v-else>
-                            <div class="space-y-2">
-                                <!-- kpistyitem：在记录时间上面一行 -->
-                                <div v-if="item.kpistyitem" class="pb-1">
-                                    <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">{{
-                                        item.kpistytxt }}</p>
-                                    <p class="mt-0.5 text-xs text-slate-700">{{ item.kpistyitem }}</p>
-                                </div>
-                                <div class="grid grid-cols-2 gap-x-8 gap-y-1">
-                                    <div>
-                                        <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">记录时间
-                                        </p>
-                                        <p class="mt-0.5 text-xs  text-slate-700">{{ formatDateTime(item.credat) }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="text-[10px] font-medium uppercase tracking-wide text-slate-400">创建人
-                                        </p>
-                                        <p class="mt-0.5 text-xs  text-slate-700">{{ item.creusrnam }}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-            </article>
-
-            <!-- Empty state -->
+            <!-- 空状态 -->
             <div v-if="filteredPersonRecords.length === 0"
-                class="flex flex-col items-center justify-center rounded-xl bg-white px-4 py-16 text-center shadow-[0_1px_3px_0_rgba(0,0,0,0.06)]">
-                <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-300">
-                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                        <path
-                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                    </svg>
+                class="flex flex-col items-center justify-center rounded-card bg-white px-4 py-16 text-center shadow-card">
+                <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-page text-ink-muted/60">
+                    <ClipboardList class="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p class="text-sm font-medium text-slate-600">暂无备忘录</p>
-                <p class="mt-1 text-xs text-slate-400">当前筛选范围内没有相关数据</p>
+                <p class="text-sm font-medium text-ink-secondary">暂无备忘录</p>
+                <p class="mt-1 text-xs text-ink-muted">当前筛选范围内没有相关数据</p>
             </div>
         </div>
 
-        <van-calendar v-model:show="showDatePicker" type="range" :show-confirm="false" color="#267EF0"
+        <van-calendar v-model:show="showDatePicker" type="range" :show-confirm="false" color="#1F6FE0"
             :min-date="new Date(2000, 0, 1)" :max-date="new Date()" @confirm="onDateConfirm"
             @cancel="showDatePicker = false" />
 
         <!-- 查看流程时的页面级加载遮罩 -->
         <div v-if="isOpeningBpm"
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/15 backdrop-blur-[1px]">
-            <div class="flex flex-col items-center gap-3 rounded-xl bg-white px-5 py-4 shadow-lg">
-                <svg class="h-6 w-6 animate-spin text-[#267EF0]" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                    <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                </svg>
-                <p class="text-xs font-medium text-slate-600">跳转流程中...</p>
+            <div class="flex flex-col items-center gap-3 rounded-card bg-white px-5 py-4 shadow-lg">
+                <LoaderCircle class="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+                <p class="text-xs font-medium text-ink-secondary">跳转流程中...</p>
             </div>
         </div>
     </section>
@@ -247,6 +190,7 @@ import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
 import http from '@/utils/http'
 import Toast from '@/utils/Toast'
+import { CalendarDays, ChevronRight, CircleX, ClipboardList, LoaderCircle, Search, X } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -283,6 +227,31 @@ function getStateText(state) {
         default:
             return state || ''
     }
+}
+
+// 状态标签配色：未发起=橙，进行中=蓝，作废=灰
+function stateBadgeClass(state) {
+    switch (state) {
+        case 'C':
+            return 'bg-warning-soft text-warning'
+        case 'B':
+            return 'bg-primary-soft text-primary-text'
+        default:
+            return 'bg-[#F2F3F5] text-ink-secondary'
+    }
+}
+
+// 进行中且已过计划完成日期
+function isOverdue(item) {
+    return item.state === 'B' && !!item.findat && dayjs(item.findat).isBefore(dayjs(), 'day')
+}
+
+// 备忘录类别底色：正向=绿，负向=中性蓝，其余=灰
+function kpiBoxClass(kpisty) {
+    const value = Number(kpisty)
+    if (value === 1) return { box: 'bg-[#F1FAF4]', label: 'text-success' }
+    if (value === -1) return { box: 'bg-[#F3F7FE]', label: 'text-primary-text' }
+    return { box: 'bg-page', label: 'text-ink-muted' }
 }
 
 const showDatePicker = ref(false)
@@ -362,6 +331,13 @@ const activeTypeIndex = computed(() => {
     if (activeType.value === '1') return 1
     return 2
 })
+
+// 类型切换项（文字与数量）
+const typeTabs = computed(() => [
+    { value: 'all', label: '全部', count: recordCount.value },
+    { value: '1', label: '督办', count: superviseCount.value },
+    { value: '2', label: '备忘录', count: noteCount.value },
+])
 
 const formatDateTime = (value) => {
     if (!value) return ''
