@@ -84,91 +84,90 @@
                 enter-from-class="opacity-0 translate-y-1" leave-active-class="hidden">
                 <article v-for="item in filteredPersonRecords" :key="item.id"
                     class="overflow-hidden rounded-card bg-white shadow-card transition-colors"
-                    :class="item.logsty == 2 ? 'cursor-pointer active:bg-white/70' : ''" @click="onRecordClick(item)">
-                    <div class="flex flex-col gap-2.5 px-4 py-3.5">
-                        <!-- 类型 + 状态 + 操作 -->
-                        <div class="flex min-h-[32px] items-center gap-2">
-                            <span class="text-[13px] font-bold"
-                                :class="item.logsty === '1' ? 'text-primary-text' : 'text-ink-secondary'">
+                    :class="item.logsty == 2 ? 'cursor-pointer active:bg-[#FAFAFB]' : ''" @click="onRecordClick(item)">
+                    <div class="px-4 pb-3 pt-3.5">
+                        <!-- 头部标签：类型 · 状态 / 类别 · 是否提报方案 -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="inline-flex h-[22px] items-center rounded px-1.5 text-xs font-semibold"
+                                :class="item.logsty === '1' ? 'bg-primary-soft text-primary-text' : 'bg-[#F2F3F5] text-ink-secondary'">
                                 {{ item.logstytxt }}
                             </span>
-                            <span v-if="item.logsty === '1' && getStateText(item.state)"
-                                class="inline-flex h-[22px] items-center rounded px-2 text-xs font-semibold"
-                                :class="stateBadgeClass(item.state)">
-                                {{ getStateText(item.state) }}
+                            <template v-if="item.logsty === '1'">
+                                <span v-if="getStateText(item.state)"
+                                    class="inline-flex h-[22px] items-center gap-1 rounded px-1.5 text-xs font-semibold"
+                                    :class="stateBadgeClass(item.state)">
+                                    <i class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></i>
+                                    {{ getStateText(item.state) }}
+                                </span>
+                                <span v-if="item.submitflg === 'Y'"
+                                    class="inline-flex h-[22px] items-center rounded border border-primary-text/25 px-1.5 text-xs font-medium text-primary-text">
+                                    提报方案
+                                </span>
+                                <span v-else-if="item.submitflg === 'N'"
+                                    class="inline-flex h-[22px] items-center rounded border border-ink-muted/25 px-1.5 text-xs font-medium text-ink-muted">
+                                    无需提报方案
+                                </span>
+                            </template>
+                            <span v-else-if="item.kpistytxt"
+                                class="inline-flex h-[22px] items-center rounded px-1.5 text-xs font-semibold"
+                                :class="kpiTone(item.kpisty).badge">
+                                {{ item.kpistytxt }}
                             </span>
-
-                            <button v-if="item.logsty == 1 && item.state == 'C'" type="button"
-                                :disabled="bpmLoadingId === item.id" @click.stop="onCreteBPM(item)"
-                                class="ml-auto flex h-8 items-center gap-1 rounded-md bg-primary px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-60 disabled:active:scale-100">
-                                <LoaderCircle v-if="bpmLoadingId === item.id" class="h-4 w-4 animate-spin" aria-hidden="true" />
-                                <span>发起</span>
-                            </button>
-                            <button v-if="item.logsty == 1 && item.state == 'B'" type="button" @click.stop="onGoBPM(item)"
-                                class="ml-auto flex h-8 items-center gap-0.5 rounded-md bg-primary-soft pl-3 pr-2 text-sm font-semibold text-primary-text transition-transform duration-150 active:scale-95">
-                                查看流程
-                                <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
                         </div>
 
-                        <!-- 内容 -->
-                        <p class="whitespace-pre-wrap break-words text-[15px] leading-[23px]"
+                        <!-- 正文 -->
+                        <p class="mt-2.5 whitespace-pre-wrap break-words text-[15px] leading-[23px]"
                             :class="item.logsty === '1' && item.state === 'X' ? 'text-ink-muted line-through' : 'text-ink'">
                             {{ item.eventmsg }}
                         </p>
 
-                        <!-- 督办：工作目标 + 是否提报工作方案 -->
-                        <div v-if="item.logsty === '1' && (item.eventobj || item.submitflg)"
-                            class="flex flex-col gap-1.5 rounded-md bg-page px-2.5 py-2">
-                            <div v-if="item.eventobj" class="flex flex-col gap-0.5">
-                                <span class="text-xs font-semibold text-ink-muted">工作目标</span>
-                                <span class="whitespace-pre-wrap break-words text-sm leading-5 text-ink">{{ item.eventobj }}</span>
-                            </div>
-                            <div v-if="item.submitflg" class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-ink-muted">是否提报工作方案</span>
-                                <span class="text-sm font-medium"
-                                    :class="item.submitflg === 'Y' ? 'text-primary-text' : 'text-ink-secondary'">
-                                    {{ item.submitflg === 'Y' ? '是' : '否' }}
-                                </span>
-                            </div>
+                        <!-- 补充说明：督办=工作目标，备忘录=具体事项（统一左侧竖线样式） -->
+                        <div v-if="item.logsty === '1' ? item.eventobj : item.kpistyitem"
+                            class="mt-2.5 border-l-2 pl-2.5"
+                            :class="item.logsty === '1' ? 'border-primary/40' : kpiTone(item.kpisty).bar">
+                            <p class="text-xs text-ink-muted">{{ item.logsty === '1' ? '工作目标' : '具体事项' }}</p>
+                            <p class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-[21px] text-ink-secondary">
+                                {{ item.logsty === '1' ? item.eventobj : item.kpistyitem }}
+                            </p>
                         </div>
 
-                        <!-- 备忘录：类别 + 具体事项 -->
-                        <div v-if="item.logsty !== '1' && item.kpistyitem" class="flex flex-col gap-0.5 rounded-md px-2.5 py-2"
-                            :class="kpiBoxClass(item.kpisty).box">
-                            <span class="text-xs font-semibold" :class="kpiBoxClass(item.kpisty).label">{{ item.kpistytxt }}</span>
-                            <span class="text-sm leading-5 text-ink">{{ item.kpistyitem }}</span>
-                        </div>
+                        <!-- 底部：时间信息 + 操作 -->
+                        <div class="mt-3 flex items-center gap-3 border-t border-line pt-3">
+                            <div class="min-w-0 flex-1">
+                                <template v-if="item.logsty === '1'">
+                                    <p class="flex items-center gap-1.5 text-[13px] leading-[18px]">
+                                        <span class="text-ink-muted">截止</span>
+                                        <span class="font-semibold" :class="isOverdue(item) ? 'text-error' : 'text-ink'">
+                                            {{ formatDue(item.findat) }}
+                                        </span>
+                                        <span v-if="dueHint(item)" class="text-xs font-medium" :class="dueHint(item).cls">
+                                            {{ dueHint(item).text }}
+                                        </span>
+                                    </p>
+                                    <p class="mt-1 truncate text-xs text-ink-muted">
+                                        {{ item.creusrnam }} 下达于 {{ formatShortDateTime(item.credat) }}
+                                    </p>
+                                </template>
+                                <p v-else class="truncate text-xs text-ink-muted">
+                                    {{ item.creusrnam }} 记录于 {{ formatShortDateTime(item.credat) }}
+                                </p>
+                            </div>
 
-                        <!-- 日期信息 -->
-                        <div class="grid gap-3 border-t border-line pt-2.5"
-                            :class="item.logsty === '1' ? 'grid-cols-3' : 'grid-cols-2'">
-                            <template v-if="item.logsty === '1'">
-                                <div class="min-w-0">
-                                    <p class="text-xs text-ink-muted">下达日期</p>
-                                    <p class="mt-0.5 text-[13px] leading-[18px] text-ink">{{ formatDateTime(item.credat) }}</p>
-                                </div>
-                                <div class="min-w-0">
-                                    <p class="text-xs text-ink-muted">计划完成日期</p>
-                                    <!-- 进行中且已过计划完成日期：标红 -->
-                                    <p class="mt-0.5 text-[13px] leading-[18px]"
-                                        :class="isOverdue(item) ? 'font-semibold text-error' : 'text-ink'">{{ item.findat }}</p>
-                                </div>
-                                <div class="min-w-0">
-                                    <p class="text-xs text-ink-muted">创建人</p>
-                                    <p class="mt-0.5 truncate text-[13px] leading-[18px] text-ink">{{ item.creusrnam }}</p>
-                                </div>
-                            </template>
-                            <template v-else>
-                                <div class="min-w-0">
-                                    <p class="text-xs text-ink-muted">记录时间</p>
-                                    <p class="mt-0.5 text-[13px] leading-[18px] text-ink">{{ formatDateTime(item.credat) }}</p>
-                                </div>
-                                <div class="min-w-0">
-                                    <p class="text-xs text-ink-muted">创建人</p>
-                                    <p class="mt-0.5 truncate text-[13px] leading-[18px] text-ink">{{ item.creusrnam }}</p>
-                                </div>
-                            </template>
+                            <button v-if="item.logsty == 1 && item.state == 'C'" type="button"
+                                :disabled="bpmLoadingId === item.id" @click.stop="onCreteBPM(item)"
+                                class="flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-60 disabled:active:scale-100">
+                                <LoaderCircle v-if="bpmLoadingId === item.id" class="h-4 w-4 animate-spin" aria-hidden="true" />
+                                <span>发起</span>
+                            </button>
+                            <button v-else-if="item.logsty == 1 && item.state == 'B'" type="button" @click.stop="onGoBPM(item)"
+                                class="flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-primary-soft pl-3 pr-2 text-sm font-semibold text-primary-text transition-transform duration-150 active:scale-95">
+                                查看流程
+                                <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <span v-else-if="item.logsty == 2" class="flex shrink-0 items-center text-xs text-ink-muted">
+                                编辑
+                                <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
                         </div>
                     </div>
                 </article>
@@ -180,7 +179,7 @@
                 <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-page text-ink-muted/60">
                     <ClipboardList class="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p class="text-sm font-medium text-ink-secondary">暂无备忘录</p>
+                <p class="text-sm font-medium text-ink-secondary">暂无记录</p>
                 <p class="mt-1 text-xs text-ink-muted">当前筛选范围内没有相关数据</p>
             </div>
         </div>
@@ -235,7 +234,7 @@ const personInitial = computed(() => personName.value.charAt(0))
 function getStateText(state) {
     switch (state) {
         case 'C':
-            return '未发起'
+            return '发起中'
         case 'B':
             return '进行中'
         case 'X':
@@ -261,17 +260,52 @@ function stateBadgeClass(state) {
     }
 }
 
-// 进行中且已过计划完成日期
-function isOverdue(item) {
-    return item.state === 'B' && !!item.findat && dayjs(item.findat).isBefore(dayjs(), 'day')
+// 距截止日期的天数（仅未发起 / 进行中的督办有意义）
+function daysToDue(item) {
+    if (item.logsty !== '1' || !['B', 'C'].includes(item.state) || !item.findat) return null
+    const due = dayjs(item.findat)
+    if (!due.isValid()) return null
+    return due.startOf('day').diff(dayjs().startOf('day'), 'day')
 }
 
-// 备忘录类别底色：正向=绿，负向=中性蓝，其余=灰
-function kpiBoxClass(kpisty) {
+// 未完成且已过计划完成日期
+function isOverdue(item) {
+    const days = daysToDue(item)
+    return days !== null && days < 0
+}
+
+// 截止日期旁的提示：逾期 / 今天到期 / 剩余天数
+function dueHint(item) {
+    const days = daysToDue(item)
+    if (days === null) return null
+    if (days < 0) return { text: `已逾期 ${-days} 天`, cls: 'text-error' }
+    if (days === 0) return { text: '今天到期', cls: 'text-warning' }
+    if (days <= 3) return { text: `剩 ${days} 天`, cls: 'text-warning' }
+    return { text: `剩 ${days} 天`, cls: 'text-ink-muted' }
+}
+
+// 截止日期：同年省略年份
+function formatDue(value) {
+    if (!value) return '—'
+    const date = dayjs(value)
+    if (!date.isValid()) return value
+    return date.year() === dayjs().year() ? date.format('M月D日') : date.format('YYYY年M月D日')
+}
+
+// 创建时间：同年省略年份
+function formatShortDateTime(value) {
+    if (!value) return ''
+    const date = dayjs(value)
+    if (!date.isValid()) return formatDateTime(value)
+    return date.year() === dayjs().year() ? date.format('MM-DD HH:mm') : date.format('YYYY-MM-DD HH:mm')
+}
+
+// 备忘录类别配色：正向=绿，负向=中性蓝，其余=灰
+function kpiTone(kpisty) {
     const value = Number(kpisty)
-    if (value === 1) return { box: 'bg-[#F1FAF4]', label: 'text-success' }
-    if (value === -1) return { box: 'bg-[#F3F7FE]', label: 'text-primary-text' }
-    return { box: 'bg-page', label: 'text-ink-muted' }
+    if (value === 1) return { badge: 'bg-success-soft text-success', bar: 'border-success/40' }
+    if (value === -1) return { badge: 'bg-primary-soft text-primary-text', bar: 'border-primary/40' }
+    return { badge: 'bg-[#F2F3F5] text-ink-secondary', bar: 'border-line' }
 }
 
 const showDatePicker = ref(false)
