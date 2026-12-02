@@ -215,34 +215,51 @@
                 </form>
 
                 <!-- 查询 -->
-                <div v-else key="query" class="px-4 pt-5">
-                    <button type="button" @click="router.push('/search')"
-                        class="flex h-11 w-full items-center gap-2 rounded-lg bg-white px-3.5 text-left text-ink-muted shadow-card transition-colors active:bg-white/70">
-                        <Search class="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                        <span class="text-[15px]">搜索人员</span>
-                    </button>
-
-                    <p class="mx-1 mb-2 mt-5 text-[13px] font-semibold text-ink-muted">最近人员</p>
-                    <div class="overflow-hidden rounded-card bg-white shadow-card">
-                        <button v-for="(person, i) in QueryPeople" :key="person.acct" type="button"
-                            class="flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-black/[0.04]"
-                            :class="i > 0 ? 'border-t border-line' : ''" @click="goToPersonList(person)">
-                            <img :src="person.avatar || defaultAvatar" :alt="person.usrnam"
-                                class="h-[42px] w-[42px] shrink-0 rounded-lg object-cover" />
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate text-base font-medium text-ink">{{ person.usrnam }}</p>
-                                <p class="truncate text-[13px] text-ink-muted">{{ person.postnam }}</p>
-                            </div>
-                            <ChevronRight class="h-4 w-4 shrink-0 text-[#9A9CA3]" aria-hidden="true" />
+                <div v-else key="query" class="px-4 pt-1">
+                    <!-- 查询方式：按事项 / 按人员 -->
+                    <div role="tablist" aria-label="查询方式" class="mb-3 flex gap-6 px-1">
+                        <button v-for="mode in queryModes" :key="mode.value" type="button" role="tab"
+                            :aria-selected="queryMode === mode.value"
+                            class="relative h-9 text-[15px] transition-colors duration-150"
+                            :class="queryMode === mode.value ? 'font-semibold text-ink' : 'font-medium text-ink-muted'"
+                            @click="switchQueryMode(mode.value)">
+                            {{ mode.label }}
+                            <span class="absolute inset-x-1 bottom-0.5 h-[3px] rounded-full bg-primary transition-opacity duration-150"
+                                :class="queryMode === mode.value ? 'opacity-100' : 'opacity-0'" aria-hidden="true"></span>
                         </button>
-                        <div v-if="!QueryPeople.length" class="px-4 py-8 text-center">
-                            <p class="text-sm text-ink-muted">暂无最近人员记录</p>
-                            <button type="button" @click="router.push('/search')"
-                                class="mt-3 inline-flex h-9 items-center justify-center rounded-md bg-primary-soft px-4 text-sm font-medium text-primary-text transition-colors active:bg-primary-soft/70">
-                                去搜索人员
-                            </button>
-                        </div>
                     </div>
+
+                    <EventBriefList v-if="queryMode === 'event'" />
+
+                    <template v-else>
+                        <button type="button" @click="router.push('/search')"
+                            class="flex h-11 w-full items-center gap-2 rounded-lg bg-white px-3.5 text-left text-ink-muted shadow-card transition-colors active:bg-white/70">
+                            <Search class="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                            <span class="text-[15px]">搜索人员</span>
+                        </button>
+
+                        <p class="mx-1 mb-2 mt-5 text-[13px] font-semibold text-ink-muted">最近人员</p>
+                        <div class="overflow-hidden rounded-card bg-white shadow-card">
+                            <button v-for="(person, i) in QueryPeople" :key="person.acct" type="button"
+                                class="flex min-h-[64px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-black/[0.04]"
+                                :class="i > 0 ? 'border-t border-line' : ''" @click="goToPersonList(person)">
+                                <img :src="person.avatar || defaultAvatar" :alt="person.usrnam"
+                                    class="h-[42px] w-[42px] shrink-0 rounded-lg object-cover" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-base font-medium text-ink">{{ person.usrnam }}</p>
+                                    <p class="truncate text-[13px] text-ink-muted">{{ person.postnam }}</p>
+                                </div>
+                                <ChevronRight class="h-4 w-4 shrink-0 text-[#9A9CA3]" aria-hidden="true" />
+                            </button>
+                            <div v-if="!QueryPeople.length" class="px-4 py-8 text-center">
+                                <p class="text-sm text-ink-muted">暂无最近人员记录</p>
+                                <button type="button" @click="router.push('/search')"
+                                    class="mt-3 inline-flex h-9 items-center justify-center rounded-md bg-primary-soft px-4 text-sm font-medium text-primary-text transition-colors active:bg-primary-soft/70">
+                                    去搜索人员
+                                </button>
+                            </div>
+                        </div>
+                    </template>
                 </div>
             </Transition>
         </div>
@@ -290,6 +307,7 @@ import { useRoute, useRouter } from 'vue-router'
 import http from '@/utils/http'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { POSITIVE_KPI_OPTIONS, NEGATIVE_KPI_OPTIONS } from '@/enum'
+import EventBriefList from '@/components/EventBriefList.vue'
 import { Check, ChevronRight, CircleAlert, LoaderCircle, Search, ThumbsUp, X } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -454,6 +472,20 @@ const textareaClass = field => [
 
 const selectedContactsData = ref([])
 const contactSelectionStore = useContactSelectionStore()
+
+// 查询方式：按事项 / 按人员（记在路由 qmode 上，返回时保持）
+const queryModes = [
+    { label: '按事项', value: 'event' },
+    { label: '按人员', value: 'person' },
+]
+const queryMode = ref(route.query.qmode === 'person' ? 'person' : 'event')
+
+const switchQueryMode = (mode) => {
+    if (mode === queryMode.value) return
+    queryMode.value = mode
+    if (mode === 'person') fetchQueryPeople()
+    router.replace({ query: { ...route.query, qmode: mode } })
+}
 
 const QueryPeople = ref([])
 
@@ -662,6 +694,11 @@ onActivated(() => {
 
 watch(() => route.query.tab, () => {
     syncTabFromRoute()
+})
+
+watch(() => route.query.qmode, (mode) => {
+    if ((mode === 'event' || mode === 'person') && mode !== queryMode.value)
+        queryMode.value = mode
 })
 
 // 切换督办/备忘录 tab 时同步分类
