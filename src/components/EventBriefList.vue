@@ -66,14 +66,14 @@
                             {{ item.kpistytxt }}
                         </span>
                         <span v-if="assigneeText(item)" class="ml-auto min-w-0 truncate pl-2 text-[13px] font-medium text-ink-secondary">
-                            {{ assigneeText(item) }}
+                            <span v-if="item.logsty === '1'" class="font-normal text-ink-muted">主责人：</span>{{ assigneeText(item) }}
                         </span>
                     </div>
 
                     <!-- 正文：最多两行 -->
                     <p class="mt-2.5 line-clamp-2 break-words text-[15px] leading-[23px]"
                         :class="item.logsty === '1' && item.state === 'X' ? 'text-ink-muted line-through' : 'text-ink'">
-                        {{ item.eventmsg }}
+                        <span v-if="item.logsty === '1'" class="inline-block text-ink-muted">工作内容：</span>{{ item.eventmsg }}
                     </p>
 
                     <!-- 底部：时间信息 + 操作 -->

@@ -113,12 +113,16 @@
                                 :class="kpiTone(item.kpisty).badge">
                                 {{ item.kpistytxt }}
                             </span>
+                            <span v-if="item.logsty === '1' && assigneeText(item)"
+                                class="ml-auto min-w-0 truncate pl-2 text-[13px] font-medium text-ink-secondary">
+                                <span class="font-normal text-ink-muted">主责人：</span>{{ assigneeText(item) }}
+                            </span>
                         </div>
 
                         <!-- 正文 -->
                         <p class="mt-2.5 whitespace-pre-wrap break-words text-[15px] leading-[23px]"
                             :class="item.logsty === '1' && item.state === 'X' ? 'text-ink-muted line-through' : 'text-ink'">
-                            {{ item.eventmsg }}
+                            <span v-if="item.logsty === '1'" class="inline-block text-ink-muted">工作内容：</span>{{ item.eventmsg }}
                         </p>
 
                         <!-- 补充说明：督办=工作目标，备忘录=具体事项（统一左侧竖线样式） -->
@@ -229,6 +233,14 @@ const personAvatar = computed(() => {
 const avatarLoadError = ref(false)
 
 const personInitial = computed(() => personName.value.charAt(0))
+
+// 主责人：与查询列表一致的取值顺序
+function assigneeText(item) {
+    if (item.revusrnam) return item.revusrnam
+    if (item.usrnam) return item.usrnam
+    if (Array.isArray(item.revusr)) return item.revusr.map(u => u?.usrnam).filter(Boolean).join('、')
+    return ''
+}
 
 // 状态文本处理
 function getStateText(state) {
