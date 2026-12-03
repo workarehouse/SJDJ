@@ -121,7 +121,10 @@
 
                         <!-- 正文 -->
                         <p class="mt-2.5 whitespace-pre-wrap break-words text-[15px] leading-[23px]"
-                            :class="item.logsty === '1' && item.state === 'X' ? 'text-ink-muted line-through' : 'text-ink'">
+                            :class="[
+                                item.logsty === '1' && item.state === 'X' ? 'text-ink-muted line-through' : 'text-ink',
+                                item.logsty === '1' ? 'min-h-[46px]' : '',
+                            ]">
                             <span v-if="item.logsty === '1'" class="inline-block text-ink-muted">工作内容：</span>{{ item.eventmsg }}
                         </p>
 
