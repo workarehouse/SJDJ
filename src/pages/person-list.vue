@@ -160,21 +160,35 @@
                                 </p>
                             </div>
 
-                            <button v-if="item.logsty == 1 && item.state == 'C'" type="button"
-                                :disabled="bpmLoadingId === item.id" @click.stop="onCreteBPM(item)"
-                                class="flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-4 text-sm font-semibold text-white transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-60 disabled:active:scale-100">
-                                <LoaderCircle v-if="bpmLoadingId === item.id" class="h-4 w-4 animate-spin" aria-hidden="true" />
-                                <span>发起</span>
-                            </button>
-                            <button v-else-if="item.logsty == 1 && item.state == 'B'" type="button" @click.stop="onGoBPM(item)"
-                                class="flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-primary-soft pl-3 pr-2 text-sm font-semibold text-primary-text transition-transform duration-150 active:scale-95">
-                                查看流程
-                                <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
+                            <!-- 督办：工作考核人 -->
+                            <p v-if="item.logsty == 1 && item.chckusrnam"
+                                class="max-w-[45%] shrink-0 truncate text-[13px] font-medium text-ink-secondary">
+                                <span class="font-normal text-ink-muted">考核人：</span>{{ item.chckusrnam }}
+                            </p>
                             <span v-else-if="item.logsty == 2" class="flex shrink-0 items-center text-xs text-ink-muted">
                                 编辑
                                 <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
                             </span>
+                        </div>
+
+                        <!-- 督办：流程按钮（工作任务单 / 工作方案 / 完成情况报告） -->
+                        <div v-if="item.logsty == 1" class="mt-3 flex gap-2">
+                            <button v-for="btn in procButtons(item)" :key="btn.procsty" type="button"
+                                :title="`${btn.label}：${btn.statusText}`"
+                                :aria-disabled="btn.mode === 'disabled'"
+                                :disabled="btn.mode === 'create' && bpmLoadingId === item.id"
+                                @click.stop="onProcClick(item, btn)"
+                                class="flex h-[34px] min-w-0 max-w-[120px] flex-1 items-center justify-center gap-0.5 rounded-md border px-1.5 text-[13px] transition-[transform,opacity,background-color] duration-150"
+                                :class="{
+                                    'border-primary bg-primary font-semibold text-white active:scale-95 disabled:opacity-60 disabled:active:scale-100': btn.mode === 'create',
+                                    'border-primary/35 bg-white font-semibold text-primary-text active:scale-95 active:bg-primary-soft': btn.mode === 'view',
+                                    'border-line bg-white font-medium text-ink-muted/60': btn.mode === 'disabled',
+                                }">
+                                <LoaderCircle v-if="btn.mode === 'create' && bpmLoadingId === item.id"
+                                    class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                {{ btn.mode === 'create' ? '发起任务单' : btn.label }}
+                                <ChevronRight v-if="btn.mode !== 'create'" class="-mr-1 h-3 w-3 shrink-0" aria-hidden="true" />
+                            </button>
                         </div>
                     </div>
                 </article>
@@ -433,22 +447,55 @@ const clearDateFilter = () => {
     fetchRecords()
 }
 
-const onGoBPM = async (item) => {
+// 流程类型：1 督办流程（工作任务单） 2 工作方案流程 3 完成情况流程
+const PROC_TASK = '1'
+const PROC_PLAN = '2'
+const PROC_FINISH = '3'
+
+// 督办卡片底部的流程按钮；工作方案仅在需要提报方案时显示
+function procButtons(item) {
+    const list = [{ procsty: PROC_TASK, label: '工作任务单', state: item.state }]
+    if (item.submitflg === 'Y') list.push({ procsty: PROC_PLAN, label: '工作方案', state: item.wkstate })
+    list.push({ procsty: PROC_FINISH, label: '完成情况报告', state: item.finstate })
+
+    return list.map(btn => {
+        // 工作任务单未发起时可直接发起
+        if (btn.procsty === PROC_TASK && btn.state === 'C') {
+            return { ...btn, mode: 'create', statusText: '点击发起' }
+        }
+        // 未创建 / 仅创建未发起的流程不可查看
+        if (!btn.state || btn.state === 'C') {
+            return { ...btn, mode: 'disabled', statusText: '未发起' }
+        }
+        return { ...btn, mode: 'view', statusText: getStateText(btn.state) }
+    })
+}
+
+const onProcClick = (item, btn) => {
+    if (btn.mode === 'create') onCreteBPM(item)
+    else if (btn.mode === 'view') onGoBPM(item, btn.procsty)
+    else Toast.info(`${btn.label}流程尚未发起`)
+}
+
+const onGoBPM = async (item, procsty = PROC_TASK) => {
     if (!item?.id || openingBpmId.value) return
     openingBpmId.value = item.id
-
+    // 点击时同步打开空白新窗口，避免请求返回后再 window.open 被浏览器拦截
+    const win = window.open('', '_blank')
     try {
-        const result = await http.post('/qw/getsuptskprocurl', { id: item.id })
-
-        if (!result.result) {
+        const result = await http.post('/qw/getsuptskprocurl', { id: item.id, procsty })
+        const url = result?.result
+        if (!url) {
+            win?.close()
             Toast.info('未获取到跳转地址')
             return
         }
-        // 尝试跳转到流程页面。不要立即清除 loading，等待页面卸载或采用回退超时。
-        window.location.href = result.result
+        if (win && !win.closed) win.location.href = url
+        else if (!window.open(url, '_blank')) window.location.href = url // 新窗口被拦截时回退为当前页跳转
     } catch (error) {
+        win?.close()
         Toast.error('获取跳转地址失败，请稍后重试')
-        // 出错时清除遮罩以允许用户继续操作
+    } finally {
         openingBpmId.value = ''
     }
 }
