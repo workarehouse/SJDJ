@@ -1,15 +1,27 @@
 <template>
     <div>
-        <!-- 关键字搜索 -->
-        <div class="relative flex items-center">
-            <Search class="pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-ink-muted" aria-hidden="true" />
-            <input v-model="keyword" type="text" inputmode="search" placeholder="搜索事项内容" autocomplete="off"
-                class="h-11 w-full rounded-lg border-0 bg-white py-2 pl-10 pr-10 text-[15px] text-ink shadow-card placeholder:text-[#9A9CA3] transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/20"
-                @input="onKeywordInput" @keydown.enter="fetchRecords" />
-            <button v-if="keyword" type="button" aria-label="清空关键字" @click="clearKeyword"
-                class="absolute right-2.5 flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition-colors active:bg-black/5">
-                <CircleX class="h-4 w-4" aria-hidden="true" />
-            </button>
+        <!-- 搜索范围 + 关键字搜索 -->
+        <div class="flex h-11 items-center rounded-lg bg-white shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/20">
+            <!-- 显示层自己画文字和箭头，原生 select 透明覆盖在上面只负责弹出选项，避免各端原生箭头叠出两个 -->
+            <div class="relative flex h-full shrink-0 items-center gap-1 pl-3.5 pr-2.5">
+                <span class="text-[14px] font-medium text-ink">{{ searchflgLabel }}</span>
+                <ChevronDown class="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                <select v-model="searchflg" aria-label="搜索范围" @change="fetchRecords"
+                    class="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                    <option v-for="opt in searchflgOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+            </div>
+            <span class="h-4 w-px shrink-0 bg-line" aria-hidden="true"></span>
+            <div class="relative flex h-full min-w-0 flex-1 items-center">
+                <Search class="pointer-events-none absolute left-3 h-[18px] w-[18px] text-ink-muted" aria-hidden="true" />
+                <input v-model="keyword" type="text" inputmode="search" placeholder="搜索事项内容" autocomplete="off"
+                    class="h-full w-full rounded-r-lg border-0 bg-transparent py-2 pl-9 pr-10 text-[15px] text-ink placeholder:text-[#9A9CA3] focus:outline-none"
+                    @input="onKeywordInput" @keydown.enter="fetchRecords" />
+                <button v-if="keyword" type="button" aria-label="清空关键字" @click="clearKeyword"
+                    class="absolute right-2.5 flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition-colors active:bg-black/5">
+                    <CircleX class="h-4 w-4" aria-hidden="true" />
+                </button>
+            </div>
         </div>
 
         <!-- 类型筛选 -->
@@ -159,7 +171,7 @@ import dayjs from 'dayjs'
 import { useRouter } from 'vue-router'
 import http from '@/utils/http'
 import Toast from '@/utils/Toast'
-import { ChevronRight, CircleX, ClipboardList, LoaderCircle, Search } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, CircleX, ClipboardList, LoaderCircle, Search } from 'lucide-vue-next'
 
 const router = useRouter()
 
@@ -170,13 +182,29 @@ const activeType = ref('all')
 let searchTimer = null
 let requestId = 0
 
-// acct 传空：查询当前用户相关的全部事项
+// 搜索范围 searchflg：空=全部 1=我下达的 2=我考核的 3=我主责的
+const searchflg = ref('')
+const searchflgOptions = [
+    { value: '', label: '全部' },
+    { value: '1', label: '我下达' },
+    { value: '2', label: '我考核' },
+    { value: '3', label: '我主责' },
+]
+const searchflgLabel = computed(() => searchflgOptions.find(o => o.value === searchflg.value)?.label ?? '全部')
+
+// acct 传空：查询当前用户相关的事项
 const fetchRecords = async () => {
     clearTimeout(searchTimer)
     const current = ++requestId
     isLoading.value = true
     try {
-        const result = await http.post('/qw/searchevents', { acct: '', bdat: '', edat: '', keyword: keyword.value.trim() })
+        const result = await http.post('/qw/searchevents', {
+            acct: '',
+            bdat: '',
+            edat: '',
+            keyword: keyword.value.trim(),
+            searchflg: searchflg.value,
+        })
         if (current === requestId) records.value = result ?? []
     } finally {
         if (current === requestId) isLoading.value = false

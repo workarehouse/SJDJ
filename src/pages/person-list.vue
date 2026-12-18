@@ -360,6 +360,7 @@ const fetchRecords = async () => {
         bdat,
         edat,
         keyword: keyword.value,
+        searchflg: '4',
     })
     personRecords.value = result ?? []
 }
