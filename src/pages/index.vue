@@ -266,7 +266,12 @@
 
         <!-- 提交成功：摘要面板 -->
         <van-popup v-model:show="showSuccess" position="bottom" round safe-area-inset-bottom @closed="onSuccessClosed">
-            <div class="flex flex-col gap-5 px-5 pb-6 pt-7">
+            <div class="relative flex flex-col gap-5 px-5 pb-6 pt-7">
+                <button type="button" aria-label="关闭"
+                    class="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-ink-muted transition-colors active:bg-black/5"
+                    @click="showSuccess = false">
+                    <X class="h-5 w-5" aria-hidden="true" />
+                </button>
                 <div class="flex flex-col items-center gap-2.5">
                     <span class="flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-success" aria-hidden="true">
                         <Check class="h-7 w-7" :stroke-width="2.6" />
