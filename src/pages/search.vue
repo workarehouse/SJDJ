@@ -121,7 +121,7 @@
                         <div class="mb-1 flex items-center justify-between px-1">
                             <p class="text-xs font-semibold text-[#8E8E93]">最近搜索</p>
                             <button type="button"
-                                @click="recentSearches = []; localStorage.removeItem('search_history')"
+                                @click="clearHistory"
                                 class="flex cursor-pointer items-center gap-0.5 text-xs text-slate-400 transition-colors duration-150 active:text-[#FF4650]">
                                 <svg class="h-3 w-3" viewBox="0 0 16 16" fill="none">
                                     <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5"
@@ -181,6 +181,12 @@ const saveHistory = (kw) => {
     list.unshift(kw)
     recentSearches.value = list.slice(0, 8)
     localStorage.setItem('search_history', JSON.stringify(recentSearches.value))
+}
+
+// 模板中访问不到 localStorage，需在脚本里清除
+const clearHistory = () => {
+    recentSearches.value = []
+    localStorage.removeItem('search_history')
 }
 
 const clearKeyword = () => {

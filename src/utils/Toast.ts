@@ -76,7 +76,7 @@ const getToastClasses = (type: ToastType): string => {
     if (type === 'info') bgColor = 'bg-blue-50'
     if (type === 'error') bgColor = 'bg-red-50'
 
-    return `toast rounded-md ${bgColor} p-4 shadow-lg fixed top-4 left-1/2 transform -translate-x-1/2 w-80 z-50`
+    return `toast rounded-md ${bgColor} p-4 shadow-lg fixed top-4 left-1/2 transform -translate-x-1/2 w-80 z-[3000]`
 }
 
 const getTextColor = (type: ToastType): string => {
@@ -129,7 +129,7 @@ const getToastContainer = (): HTMLElement => {
     if (!container) {
         container = document.createElement('div')
         container.id = 'toast-container'
-        container.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 space-y-2 z-50'
+        container.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 space-y-2 z-[3000]'
         document.body.appendChild(container)
     }
     return container

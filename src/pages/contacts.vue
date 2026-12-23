@@ -128,22 +128,23 @@
 
 <script setup>
 import { onActivated, onMounted, ref, computed, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useContactSelectionStore } from '@/store/contactSelection'
 import SearchBar from '@/components/SearchBar.vue'
 import http from '@/utils/http'
 import dayjs from 'dayjs'
 import defaultAvatar from '@/assets/default-avatar.svg'
 
+const route = useRoute()
 const router = useRouter()
 const contactSelectionStore = useContactSelectionStore()
+// 从编辑备忘录进入时读写独立的人员选择，不影响首页新建登记
+const isMemo = route.query.from === 'memo'
 const selectedContacts = ref([])
 let isSearching = ref(false)
 
 const syncSelectedContactsFromStore = () => {
-    const storeContacts = Array.isArray(contactSelectionStore.selectedContacts)
-        ? contactSelectionStore.selectedContacts
-        : []
+    const storeContacts = isMemo ? contactSelectionStore.memoContacts : contactSelectionStore.selectedContacts
     selectedContacts.value = storeContacts.map(contact => ({ ...contact }))
 }
 
@@ -193,13 +194,14 @@ const confirmSelection = () => {
         return
 
     const selectedPayload = selectedContacts.value
-    contactSelectionStore.setSelectedContacts(selectedPayload)
+    if (isMemo) contactSelectionStore.setMemoContacts(selectedPayload)
+    else contactSelectionStore.setSelectedContacts(selectedPayload)
     router.back()
 }
 
 const clearSelectedContacts = () => {
     selectedContacts.value = []
-    contactSelectionStore.clearSelectedContacts()
+    if (!isMemo) contactSelectionStore.clearSelectedContacts()
 }
 
 onMounted(() => {

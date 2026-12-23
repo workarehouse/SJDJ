@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { setupLayouts } from 'virtual:generated-layouts'
 import { routes, handleHotUpdate } from 'vue-router/auto-routes'
+import { startBpmSid, stopBpmSid } from '@/utils/bpmSid'
 
 /**
  * 基于文件的路由 https://uvr.esm.is/
@@ -20,6 +21,12 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
     document.title = (to.meta.title as string) || ''
     next()
+})
+
+// 进入系统后获取流程 sid 并定时刷新
+router.afterEach((to) => {
+    if (to.path === '/login') stopBpmSid()
+    else startBpmSid()
 })
 
 /**

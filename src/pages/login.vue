@@ -14,8 +14,10 @@
 
             <!-- 脉冲光圈 + 图标 -->
             <div class="relative mb-7 flex items-center justify-center">
-                <span class="absolute h-20 w-20 animate-ping rounded-full bg-[#267EF0]/12"></span>
-                <span class="absolute h-16 w-16 animate-ping rounded-full bg-[#267EF0]/8 [animation-delay:0.4s]"></span>
+                <template v-if="!loginFailed">
+                    <span class="absolute h-20 w-20 animate-ping rounded-full bg-[#267EF0]/12"></span>
+                    <span class="absolute h-16 w-16 animate-ping rounded-full bg-[#267EF0]/8 [animation-delay:0.4s]"></span>
+                </template>
                 <div
                     class="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#267EF0] to-[#1a6ad4] shadow-[0_8px_24px_-4px_rgba(38,126,240,0.35)]">
                     <!-- 剪贴板图标 -->
@@ -29,10 +31,17 @@
 
             <!-- 标题 -->
             <h1 class="mb-0.5 text-xl font-bold tracking-tight text-slate-900">事件登记</h1>
-            <p class="mb-7 text-xs text-slate-400">正在登陆...</p>
+            <template v-if="loginFailed">
+                <p class="mt-1 text-center text-sm text-ink-secondary">未获取到登录信息，请重新登录</p>
+                <a :href="LOGIN_URL"
+                    class="mt-6 flex h-11 w-full items-center justify-center rounded-lg bg-primary text-[15px] font-semibold text-white transition-colors active:bg-primary-text">
+                    重新登录
+                </a>
+            </template>
+            <p v-else class="mb-7 text-xs text-slate-400">正在登录…</p>
 
             <!-- 进度条 -->
-            <div class="w-full overflow-hidden rounded-full bg-slate-100">
+            <div v-if="!loginFailed" class="w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                     class="h-0.5 animate-progress rounded-full bg-gradient-to-r from-[#267EF0] via-sky-400 to-[#267EF0]">
                 </div>
@@ -48,10 +57,14 @@
 import store from 'store'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { LOGIN_URL } from '@/utils/http'
 
 const route = useRoute()
 const router = useRouter()
 const { token } = route.query
+
+// 链接里没有 token 时无法继续登录，给出重试入口
+const loginFailed = !token
 
 const year = new Date().getFullYear()
 

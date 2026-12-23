@@ -49,12 +49,32 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-    @apply bg-gray-600;
+    @apply rounded-full bg-[#C4C6CC];
 }
 
 ::-webkit-scrollbar-track {
-    @apply bg-gray-900;
-    @apply h-full;
+    background: transparent;
+}
+
+@media (min-width: 768px) {
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+}
+
+/* 键盘操作时显示焦点框 */
+:where(button, a, select):focus-visible {
+    outline: 2px solid rgb(var(--c-primary));
+    outline-offset: 2px;
+}
+
+/* 电脑端日历居中显示 */
+.van-popup.desktop-calendar {
+    width: 420px;
+    height: min(600px, 88vh);
+    overflow: hidden;
+    border-radius: 12px;
 }
 
 /* 系统开启「减少动态效果」时，去掉位移类动画 */
