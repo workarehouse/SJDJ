@@ -28,13 +28,15 @@
 </template>
 
 <script setup>
+import { watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BpmDialogs from '@/components/BpmDialogs.vue'
 import EventCard from '@/components/EventCard.vue'
+import { useAvatars } from '@/hooks/useAvatars'
 import { useBpmFlow } from '@/hooks/useBpmFlow'
 import { ClipboardList } from 'lucide-vue-next'
 
-defineProps({
+const props = defineProps({
     records: { type: Array, required: true },
     loading: { type: Boolean, default: false },
     failed: { type: Boolean, default: false },
@@ -45,6 +47,9 @@ defineProps({
 const emit = defineEmits(['reset', 'retry', 'refresh'])
 
 const GRID = 'grid gap-3 md:grid-cols-[repeat(auto-fill,minmax(330px,1fr))] md:gap-4'
+
+const { loadAvatars } = useAvatars()
+watch(() => props.records, loadAvatars, { immediate: true })
 
 const router = useRouter()
 const flow = useBpmFlow(() => emit('refresh'))

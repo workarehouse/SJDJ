@@ -7,7 +7,7 @@
                 :class="tag.cls">{{ tag.text }}</span>
             <span v-if="!memo && item.findat" class="shrink-0 text-[13px] text-ink-secondary">{{ formatDay(item.findat) }}截止</span>
             <span v-if="assignee" class="ml-auto flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink">
-                <img :src="assigneeAvatar(item) || defaultAvatar" alt="" class="h-6 w-6 shrink-0 rounded-full object-cover" />
+                <img :src="avatarSrc" alt="" class="h-6 w-6 shrink-0 rounded-full object-cover" @error="brokenAvatar = avatarSrc" />
                 <span class="truncate" :title="assignee">{{ assignee }}</span>
             </span>
         </div>
@@ -55,10 +55,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import defaultAvatar from '@/assets/default-avatar.svg'
+import { useAvatars } from '@/hooks/useAvatars'
 import {
-    assigneeAvatar, assigneeText, daysToDue, formatDay, getStateText, isMemo, isVoid,
+    assigneeText, daysToDue, formatDay, getStateText, isMemo, isVoid,
     PROC_FINISH, PROC_PLAN, PROC_TASK,
 } from '@/utils/eventRecord'
 import { ChevronRight } from 'lucide-vue-next'
@@ -72,6 +73,14 @@ const emit = defineEmits(['edit', 'launch', 'view'])
 
 const memo = computed(() => isMemo(props.item))
 const assignee = computed(() => assigneeText(props.item))
+
+// 头像地址失效时回退到默认头像
+const { getAvatar } = useAvatars()
+const brokenAvatar = ref('')
+const avatarSrc = computed(() => {
+    const url = getAvatar(props.item)
+    return url && url !== brokenAvatar.value ? url : defaultAvatar
+})
 const detailText = computed(() => (memo.value ? props.item.kpistyitem : props.item.eventobj))
 const canLaunch = computed(() => !memo.value && props.item.state === 'C')
 

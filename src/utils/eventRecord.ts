@@ -28,6 +28,12 @@ export function assigneeText(item: EventRecord): string {
     return ''
 }
 
+/** 被督办 / 被记录人员账号，多人时取第一个 */
+export function assigneeAcct(item: EventRecord): string {
+    if (Array.isArray(item.revusr)) return item.revusr[0]?.acct || ''
+    return String(item.revusr ?? '').split(',')[0].trim()
+}
+
 export function assigneeAvatar(item: EventRecord): string {
     if (Array.isArray(item.revusr)) return item.revusr[0]?.avatar || ''
     return item.avatar || ''
