@@ -118,7 +118,7 @@ const metaText = computed(() => {
     return `${logstytxt || '备忘录'} · ${[creusrnam, `${formatDay(credat)}记录`].filter(Boolean).join(' ')}`
 })
 
-// 状态图标：空心圈=未发起，半圆=进行中，叉=失败 / 作废，勾=已有结论；不只靠颜色区分
+// 状态图标：空心圈=未发起，半圆=进行中，叉=失败 / 作废，勾=已完成 / 已有结论；不只靠颜色区分
 const CROSS = 'M6 6l4 4M10 6l-4 4'
 const CHECK = 'M5.2 8.2 7.2 10.2 10.9 6.2'
 const NOT_STARTED = { text: 'text-ink-muted', icon: 'text-[#B9BBC2]' }

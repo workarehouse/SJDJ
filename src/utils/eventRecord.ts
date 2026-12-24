@@ -9,7 +9,7 @@ export const PROC_PLAN = '2'
 export const PROC_FINISH = '3'
 
 // 流程状态：未列出的状态码原样显示，后端补充状态码后在此登记即可
-const STATE_TEXT: Record<string, string> = { C: '待发起', B: '进行中', X: '作废', F: '失败' }
+const STATE_TEXT: Record<string, string> = { C: '待发起', B: '进行中', D: '已完成', X: '作废', F: '失败' }
 
 export const getStateText = (state?: string) => (state ? (STATE_TEXT[state] ?? state) : '')
 
@@ -17,8 +17,8 @@ export const isSupervise = (item: EventRecord) => String(item.logsty) === '1'
 export const isMemo = (item: EventRecord) => String(item.logsty) === '2'
 export const isVoid = (item: EventRecord) => isSupervise(item) && item.state === 'X'
 
-// 完成报告已有结论（不是未发起、待发起、进行中、作废、失败）才算办结
-const isFinished = (item: EventRecord) => Boolean(item.finstate) && !STATE_TEXT[item.finstate]
+// 完成报告已完成，或返回了未登记的结论（不是未发起、待发起、进行中、作废、失败）才算办结
+const isFinished = (item: EventRecord) => Boolean(item.finstate) && (item.finstate === 'D' || !STATE_TEXT[item.finstate])
 
 /** 被督办 / 被记录人员（字段以后端返回为准） */
 export function assigneeText(item: EventRecord): string {
