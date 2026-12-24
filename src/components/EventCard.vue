@@ -33,6 +33,16 @@
 
         <!-- 督办流程进度：已发起的可点开查看 -->
         <div v-else class="mt-auto pt-3">
+            <!-- 完成情况：已完成数 / 总数，全部完成时变绿 -->
+            <div v-if="progress" class="flex items-center gap-2.5 pb-3 text-[13px] leading-5">
+                <span class="shrink-0 text-ink-secondary">完成情况</span>
+                <span class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                    <span class="block h-full rounded-full transition-[width] duration-300 ease-standard"
+                        :class="progress.percent >= 100 ? 'bg-success' : 'bg-primary'" :style="{ width: `${progress.percent}%` }"></span>
+                </span>
+                <span class="shrink-0 font-medium tabular-nums" :class="progress.percent >= 100 ? 'text-success' : 'text-ink'"
+                    :aria-label="`已完成 ${progress.done}，共 ${progress.total}`">{{ progress.done }}/{{ progress.total }}</span>
+            </div>
             <div class="grid auto-cols-fr grid-flow-col gap-2 border-t border-line">
                 <button v-for="step in steps" :key="step.procsty" type="button" :disabled="!step.canView"
                     :aria-label="`${step.canView ? '查看' : ''}${step.label}，${step.text}`"
@@ -63,7 +73,7 @@ import defaultAvatar from '@/assets/default-avatar.svg'
 import { useAvatars } from '@/hooks/useAvatars'
 import { isLaunching } from '@/hooks/useLaunching'
 import {
-    assigneeText, daysToDue, formatDay, getStateText, isMemo, isVoid,
+    assigneeText, daysToDue, finishProgress, formatDay, getStateText, isMemo, isVoid,
     PROC_FINISH, PROC_PLAN, PROC_TASK,
 } from '@/utils/eventRecord'
 import { ChevronRight } from 'lucide-vue-next'
@@ -95,6 +105,8 @@ const detailText = computed(() => (memo.value ? props.item.kpistyitem : props.it
 // 刚登记或刚发起、流程系统还没同步：显示「发起中」，不显示发起按钮
 const launching = computed(() => isLaunching(props.item))
 const canLaunch = computed(() => !memo.value && props.item.state === 'C' && !launching.value)
+
+const progress = computed(() => finishProgress(props.item))
 
 const GRAY = 'bg-line text-ink-secondary'
 

@@ -20,6 +20,14 @@ export const isVoid = (item: EventRecord) => isSupervise(item) && item.state ===
 // 完成报告已完成，或返回了未登记的结论（不是未发起、待发起、进行中、作废、失败）才算办结
 const isFinished = (item: EventRecord) => Boolean(item.finstate) && (item.finstate === 'D' || !STATE_TEXT[item.finstate])
 
+/** 完成进度：totalcount 总数，wccount 已完成数；备忘录、已作废、没有总数的不显示 */
+export function finishProgress(item: EventRecord): { done: number; total: number; percent: number } | null {
+    const total = Number(item.totalcount) || 0
+    if (!isSupervise(item) || isVoid(item) || total <= 0) return null
+    const done = Number(item.wccount) || 0
+    return { done, total, percent: Math.min(100, Math.max(0, (done / total) * 100)) }
+}
+
 /** 被督办 / 被记录人员（字段以后端返回为准） */
 export function assigneeText(item: EventRecord): string {
     if (item.revusrnam) return item.revusrnam
