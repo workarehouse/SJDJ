@@ -6,50 +6,51 @@
         <form class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 pt-1 md:min-h-0 md:max-w-[1080px] md:gap-4 md:px-8 md:pt-3"
             novalidate @submit.prevent="onSubmit">
             <div>
-                <button type="button" class="ml-2 flex h-11 items-center gap-0.5 px-2 text-base text-primary-text md:-ml-2 md:text-[15px]" @click="router.back()">
+                <button type="button" class="ml-2 flex h-11 items-center gap-0.5 px-2 text-base text-primary-text md:-ml-2 md:text-[15px]" @click="goBack">
                     <ChevronLeft class="h-5 w-5" aria-hidden="true" />
                     返回
                 </button>
-                <h1 class="px-4 text-[28px] font-bold leading-9 text-ink md:px-0 md:text-[30px] md:leading-10">编辑备忘录</h1>
+                <h1 class="page-title px-4 md:px-0">编辑备忘录</h1>
             </div>
 
             <div class="flex flex-col gap-3 px-4 md:flex-row md:flex-wrap md:items-start md:gap-4 md:px-0">
-                <div class="flex flex-col gap-3 md:min-w-0 md:flex-[999_1_480px] md:gap-4">
-                    <div :class="CARD">
+                <div class="flex flex-col gap-3 md:min-w-0 md:basis-full md:flex-row md:flex-wrap md:gap-4">
+                    <div :class="[CARD, HALF_PEOPLE]">
                         <PeopleField v-model="people" :class="FIELD" data-field="contacts" :recent="recentPeople"
                             :loading="isLoadingRecent" :error="formErrors.contacts" />
                     </div>
-                    <div :class="CARD">
+                    <div :class="[CARD, HALF_TEXT]">
                         <TextField v-model="form.eventmsg" :class="FIELD" data-field="eventmsg" label="内容"
-                            :rows="isDesktop ? 8 : 2" placeholder="发生了什么？写清时间和事情经过" :error="formErrors.eventmsg" />
+                            :rows="isDesktop ? 4 : 2" placeholder="发生了什么？写清时间和事情经过" :error="formErrors.eventmsg" />
                     </div>
                 </div>
-                <div class="flex flex-col gap-4 md:min-w-0 md:flex-[1_1_400px]">
+                <div class="flex flex-col gap-4 md:min-w-0 md:basis-full">
                     <div :class="CARD">
                         <KpiField v-model:kpisty="form.kpisty" v-model:kpiselect="form.kpiselect"
                             v-model:kpiselect-other="form.kpiselectOther" :field-class="FIELD" :errors="formErrors" />
                     </div>
-                    <div class="hidden md:block">
-                        <SubmitButton :loading="isSubmitting" :disabled="isSaved" :text="submitText" />
+                    <div class="hidden md:-mt-2 md:ml-auto md:block md:w-72">
+                        <SubmitButton :loading="isSubmitting" :disabled="isSaved" :text="submitText" :hint="missingText" />
                     </div>
                 </div>
             </div>
 
             <div class="sticky bottom-0 z-20 mt-auto bg-page/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2.5 backdrop-blur-xl md:hidden">
-                <SubmitButton :loading="isSubmitting" :disabled="isSaved" :text="submitText" />
+                <SubmitButton :loading="isSubmitting" :disabled="isSaved" :text="submitText" :hint="missingText" />
             </div>
         </form>
     </section>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import http from '@/utils/http'
 import Toast from '@/utils/Toast'
 import { getAllKpiOptions } from '@/enum'
 import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { useRecentPeople } from '@/hooks/useRecentPeople'
+import { getKpiRequired, useRequiredCheck } from '@/hooks/useRequiredCheck'
 import KpiField from '@/components/KpiField.vue'
 import PeopleField from '@/components/PeopleField.vue'
 import SubmitButton from '@/components/SubmitButton.vue'
@@ -58,11 +59,21 @@ import TopNav from '@/components/TopNav.vue'
 import { ChevronLeft } from 'lucide-vue-next'
 
 const CARD = 'rounded-card bg-white px-4 md:px-6'
-const FIELD = 'border-b border-line py-3.5 last:border-b-0 md:py-5'
+// 电脑端：人员、内容并排，窗口较窄时自动换行
+const HALF_PEOPLE = 'md:min-w-0 md:flex-[1_1_564px]' // 刚好一行放下 6 位最近人员 + 更多
+const HALF_TEXT = 'md:min-w-0 md:flex-[1_1_400px]'
+// 电脑端下边距留出一行校验提示的位置（FieldError）
+const FIELD = 'relative border-b border-line py-3.5 last:border-b-0 md:pb-8 md:pt-5'
 
 const route = useRoute()
 const router = useRouter()
 const isDesktop = useIsDesktop()
+
+// 直接打开本页时没有上一页，回到查询列表
+const goBack = () => {
+    if (window.history.state?.back) router.back()
+    else router.replace({ path: '/', query: { tab: 'query' } })
+}
 
 let initData = {}
 try {
@@ -112,25 +123,13 @@ onMounted(() => {
 })
 
 // ===== 校验与保存 =====
-const formErrors = reactive({ contacts: '', eventmsg: '', kpisty: '', kpiselect: '', kpiselectOther: '' })
-const validateForm = () => {
-    const isOther = form.kpiselect === '其他'
-    formErrors.contacts = people.value.length ? '' : '请选择人员'
-    formErrors.eventmsg = form.eventmsg.trim() ? '' : '请填写内容'
-    formErrors.kpisty = form.kpisty === null ? '请选择类别' : ''
-    formErrors.kpiselect = form.kpisty !== null && !form.kpiselect ? '请选择具体事项' : ''
-    formErrors.kpiselectOther = isOther && !form.kpiselectOther.trim() ? '请填写具体事项' : ''
-    return Object.keys(formErrors).find(key => formErrors[key])
-}
+const { errors: formErrors, missingText, checkRequired } = useRequiredCheck(() => [
+    { field: 'contacts', name: '人员', message: '请选择人员', filled: people.value.length > 0 },
+    { field: 'eventmsg', name: '内容', message: '请填写内容', filled: Boolean(form.eventmsg.trim()) },
+    ...getKpiRequired(form),
+])
 watch(people, () => {
     isPeopleTouched = true
-    formErrors.contacts = ''
-})
-watch(() => form.eventmsg, () => {
-    formErrors.eventmsg = ''
-})
-watch(() => [form.kpisty, form.kpiselect, form.kpiselectOther], () => {
-    formErrors.kpisty = formErrors.kpiselect = formErrors.kpiselectOther = ''
 })
 
 const isSubmitting = ref(false)
@@ -140,13 +139,7 @@ let backTimer = null
 
 const onSubmit = async () => {
     if (isSubmitting.value || isSaved.value) return
-    const invalid = validateForm()
-    if (invalid) {
-        await nextTick()
-        document.querySelector(`[data-field="${invalid === 'kpiselectOther' ? 'kpiselect' : invalid}"]`)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        return
-    }
+    if (!checkRequired()) return
 
     isSubmitting.value = true
     try {
@@ -160,7 +153,7 @@ const onSubmit = async () => {
         })
         isSaved.value = true
         Toast.success('保存成功')
-        backTimer = setTimeout(() => router.back(), 800)
+        backTimer = setTimeout(goBack, 800)
     } catch {
         // 失败提示由 http 统一弹出，已填内容保留
     } finally {

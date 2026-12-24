@@ -1,7 +1,7 @@
 <template>
     <div class="flex flex-col gap-2.5">
         <div class="flex items-baseline justify-between">
-            <span class="text-[15px] font-semibold leading-5" :class="error ? 'text-error' : 'text-ink'">人员</span>
+            <span class="field-label">人员</span>
             <span class="text-[13px] leading-5" :class="people.length ? 'text-primary-text' : 'text-ink-muted'">{{
                 people.length ? `已选 ${people.length} 人` : '可多选' }}</span>
         </div>
@@ -20,7 +20,7 @@
                     <img :src="person.avatar || defaultAvatar" alt=""
                         class="h-12 w-12 rounded-full object-cover ring-offset-2 transition-shadow duration-200"
                         :class="isPicked(person) ? 'ring-2 ring-primary' : 'ring-0 ring-transparent'" />
-                    <Transition enter-active-class="transition duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]" enter-from-class="scale-0 opacity-0"
+                    <Transition enter-active-class="transition duration-200 ease-spring" enter-from-class="scale-0 opacity-0"
                         leave-active-class="transition duration-100 ease-in" leave-to-class="scale-0 opacity-0">
                         <span v-if="isPicked(person)" aria-hidden="true"
                             class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-primary text-white">
@@ -45,7 +45,7 @@
             选择人员
         </button>
 
-        <p v-if="error" role="alert" class="text-[13px] leading-[18px] text-error">{{ error }}</p>
+        <FieldError :text="error" />
 
         <PeoplePicker v-model:show="showPicker" :selected="people" @confirm="people = $event" />
     </div>
@@ -53,6 +53,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import FieldError from '@/components/FieldError.vue'
 import PeoplePicker from '@/components/PeoplePicker.vue'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { useIsDesktop } from '@/hooks/useIsDesktop'

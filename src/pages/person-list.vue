@@ -15,7 +15,7 @@
                 <span v-else class="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-primary-tint text-2xl font-semibold text-primary-strong"
                     aria-hidden="true">{{ personInitial }}</span>
                 <div class="min-w-0 flex-1">
-                    <h1 class="truncate text-2xl font-bold leading-8 text-ink">{{ personName }}</h1>
+                    <h1 class="page-title truncate">{{ personName }}</h1>
                     <p class="truncate text-sm leading-5 text-ink-secondary">{{ personPost || '暂无职位信息' }}</p>
                 </div>
             </div>
@@ -36,14 +36,14 @@
                 </div>
 
                 <!-- 可折叠搜索框 -->
-                <Transition enter-active-class="transition duration-200 ease-[cubic-bezier(0.2,0,0,1)]" enter-from-class="-translate-y-1 opacity-0"
+                <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="-translate-y-1 opacity-0"
                     leave-active-class="transition duration-100 ease-in" leave-to-class="-translate-y-1 opacity-0">
                     <SearchField v-if="showSearch" ref="searchFieldRef" v-model="keyword" placeholder="搜索事项内容" class="mb-1 mt-0.5 md:max-w-[480px]"
                         @input="onKeywordInput" @search="fetchRecords" @clear="clearKeyword" />
                 </Transition>
 
                 <!-- 已选日期范围：点一下清除 -->
-                <Transition enter-active-class="transition duration-200 ease-[cubic-bezier(0.2,0,0,1)]" enter-from-class="-translate-y-1 opacity-0"
+                <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="-translate-y-1 opacity-0"
                     leave-active-class="transition duration-100 ease-in" leave-to-class="-translate-y-1 opacity-0">
                     <button v-if="hasDateFilter" type="button" :aria-label="`清除日期筛选 ${dateRange}`" class="flex h-11 items-center" @click="clearDateFilter">
                         <span class="flex h-8 items-center gap-1.5 rounded-full bg-primary-tint pl-3 pr-2.5 text-sm font-semibold tabular-nums text-primary-strong">
@@ -61,9 +61,9 @@
                 @refresh="fetchRecords" @retry="fetchRecords" @reset="resetFilters" />
         </div>
 
-        <van-calendar v-model:show="showDatePicker" type="range" :show-confirm="false" color="#1F6FE0"
-            :min-date="new Date(2000, 0, 1)" :max-date="new Date()" teleport="body"
-            :position="isDesktop ? 'center' : 'bottom'" :class="isDesktop ? 'desktop-calendar' : ''" @confirm="onDateConfirm" />
+        <van-calendar ref="calendarRef" v-model:show="showDatePicker" type="range" :show-confirm="false" color="#1F6FE0"
+            :min-date="MIN_DATE" :max-date="maxDate" :default-date="calendarRange" allow-same-day teleport="body"
+            :position="isDesktop ? 'center' : 'bottom'" :class="isDesktop ? 'desktop-calendar' : ''" @open="onCalendarOpen" @confirm="onDateConfirm" />
     </section>
 </template>
 
@@ -142,7 +142,7 @@ const fetchRecords = async () => {
             acct: route.query.acct ?? '',
             bdat,
             edat,
-            keyword: keyword.value,
+            keyword: keyword.value.trim(),
             searchflg: '4',
         })
         if (current !== requestId) return
@@ -183,6 +183,17 @@ const clearKeyword = () => {
     fetchRecords()
 }
 
+// 日历打开时：标出当前筛选范围，没有筛选则不预选；日期对象保持不变，避免页面刷新时重置日历
+const MIN_DATE = new Date(2000, 0, 1)
+const maxDate = new Date()
+const calendarRange = computed(() => (hasDateFilter.value ? selectedDateRange.value.map(date => dayjs(date).toDate()) : null))
+const calendarRef = ref(null)
+const onCalendarOpen = () => {
+    // 清掉上次选了一半的日期；没有筛选时从本月开始看，否则会停在最早的月份
+    calendarRef.value?.reset()
+    if (!hasDateFilter.value) calendarRef.value?.scrollToDate(maxDate)
+}
+
 const hasDateFilter = computed(() => selectedDateRange.value.length === 2)
 
 const dateRange = computed(() => {
@@ -191,6 +202,7 @@ const dateRange = computed(() => {
     const start = dayjs(selectedDateRange.value[0])
     const end = dayjs(selectedDateRange.value[1])
     const sameYear = start.year() === end.year()
+    if (start.isSame(end, 'day')) return start.format(start.year() === dayjs().year() ? 'M/D' : 'YY/M/D')
     if (sameYear) {
         return `${start.format('M/D')}~${end.format('M/D')}`
     }
@@ -202,7 +214,7 @@ const filteredPersonRecords = computed(() => {
     return personRecords.value.filter(activeType.value === '1' ? isSupervise : isMemo)
 })
 
-const isFiltered = computed(() => Boolean(keyword.value || hasDateFilter.value || activeType.value !== 'all'))
+const isFiltered = computed(() => Boolean(keyword.value.trim() || hasDateFilter.value || activeType.value !== 'all'))
 const resetFilters = () => {
     keyword.value = ''
     showSearch.value = false

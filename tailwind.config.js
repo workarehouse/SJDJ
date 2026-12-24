@@ -6,6 +6,8 @@ const defaultTheme = require('tailwindcss/defaultTheme')
 const token = name => `rgb(var(--c-${name}) / <alpha-value>)`
 
 export default {
+    // 触屏点按后不残留 hover 颜色
+    future: { hoverOnlyWhenSupported: true },
     darkMode: ['class'],
     content: ['./index.html', './pages/**/*.{ts,tsx,vue}', './components/**/*.{ts,tsx,vue}', './src/**/*.{ts,tsx,vue}'],
     theme: {
@@ -51,6 +53,11 @@ export default {
                 'card-elevated': '0 2px 10px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06)',
                 'button-primary': '0 4px 16px rgba(38,126,240,0.38)',
             },
+            // 动画曲线：用命名写法，ease-[...] 与 tailwindcss-animate 冲突，不会生成样式
+            transitionTimingFunction: {
+                standard: 'cubic-bezier(0.2, 0, 0, 1)',
+                spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            },
             keyframes: {
                 // 内容出现时淡入并轻微上移
                 rise: {
@@ -64,19 +71,12 @@ export default {
                 'accordion-up': {
                     from: { height: 'var(--radix-accordion-content-height)' },
                     to: { height: 0 }
-                },
-                // 校验失败时出错卡片左右抖动
-                shake: {
-                    '0%, 100%': { transform: 'translateX(0)' },
-                    '20%, 60%': { transform: 'translateX(-6px)' },
-                    '40%, 80%': { transform: 'translateX(6px)' }
                 }
             },
             animation: {
                 rise: 'rise 0.26s cubic-bezier(0.2, 0, 0, 1) backwards',
                 'accordion-down': 'accordion-down 0.2s ease-out',
-                'accordion-up': 'accordion-up 0.2s ease-out',
-                shake: 'shake 0.3s ease-in-out'
+                'accordion-up': 'accordion-up 0.2s ease-out'
             }
         }
     },

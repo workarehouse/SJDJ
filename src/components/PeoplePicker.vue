@@ -45,7 +45,7 @@
                     </span>
                 </button>
                 <p v-if="!list.length" class="py-10 text-center text-[15px] text-ink-secondary">
-                    {{ keyword.trim() ? '没有找到这个人，请换个姓名试试' : '暂无下属人员，可直接搜索其他同事' }}
+                    {{ keyword.trim() ? (isFailed ? '搜索失败，请重试' : '没有找到这个人，请换个姓名试试') : '暂无下属人员，可直接搜索其他同事' }}
                 </p>
             </template>
         </div>
@@ -78,7 +78,7 @@ const toggle = (person) => {
     picked.value = isPicked(person) ? picked.value.filter(p => p.acct !== person.acct) : [...picked.value, person]
 }
 
-const { keyword, results, isSearching, onInput, search, setKeyword } = useUserSearch()
+const { keyword, results, isSearching, isFailed, onInput, search, setKeyword } = useUserSearch()
 
 // 我的下属
 const members = ref([])
@@ -100,6 +100,7 @@ const list = computed(() => (keyword.value.trim() ? results.value : members.valu
 const isLoading = computed(() => (keyword.value.trim() ? isSearching.value : isLoadingMembers.value))
 const listTitle = computed(() => {
     if (!keyword.value.trim()) return '我的下属，其他同事可直接搜索'
+    if (isFailed.value) return '搜索结果'
     return isSearching.value ? '搜索中…' : `搜索结果 ${results.value.length} 人`
 })
 

@@ -14,6 +14,8 @@ const router = createRouter({
         if (savedPosition) return savedPosition
         else {
             if (to.hash) return { el: to.hash }
+            // 进入另一个页面时从顶部开始看；同页切换参数时位置不变
+            if (to.path !== from.path) return { top: 0 }
         }
     },
 })

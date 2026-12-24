@@ -11,7 +11,8 @@
         </div>
     </div>
 
-    <div v-else-if="records.length" :class="GRID">
+    <!-- 换条件重新查询时旧内容变淡；稍等再变，网络快时不闪 -->
+    <div v-else-if="records.length" :class="[GRID, 'transition-opacity duration-200', loading ? 'opacity-50 delay-300' : '']" :aria-busy="loading">
         <!-- 同一事项下达给多人时后端可能返回相同 id，key 拼上序号避免重复；前几张依次出现 -->
         <EventCard v-for="(item, index) in records" :key="`${item.id}-${index}`" :item="item" :detailed="detailed" :owner="owner"
             class="animate-rise" :style="{ animationDelay: `${Math.min(index, 6) * 30}ms` }"

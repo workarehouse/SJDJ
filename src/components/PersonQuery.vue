@@ -6,9 +6,10 @@
                 @input="onInput" @search="search" @clear="setKeyword('')" @focus="isFocused = true" @blur="isFocused = false" />
         </div>
 
-        <div class="px-4 pb-6 pt-2 md:mt-4 md:w-full md:p-0">
+        <!-- 点列表时不让搜索框先失焦：否则「最近搜索」收起、列表上移，会点不中 -->
+        <div class="px-4 pb-6 pt-2 md:mt-4 md:w-full md:p-0" @mousedown.prevent>
             <!-- 最近搜索：点进搜索框时显示 -->
-            <div v-if="isFocused && !keyword && history.length" class="mb-3 flex animate-rise flex-wrap items-center gap-2" @mousedown.prevent>
+            <div v-if="isFocused && !keyword && history.length" class="mb-3 flex animate-rise flex-wrap items-center gap-2">
                 <button v-for="term in history" :key="term" type="button" @click="setKeyword(term)"
                     class="h-9 rounded-full bg-white px-3.5 text-sm text-ink active:bg-black/[0.04]">{{ term }}</button>
                 <button type="button" class="h-9 px-2 text-[13px] text-ink-muted" @click="clearHistory">清除记录</button>
@@ -40,7 +41,7 @@
                 </div>
             </div>
             <p v-else class="px-4 py-10 text-center text-[15px] text-ink-secondary">
-                {{ keyword.trim() ? '没有找到这个人，请换个姓名试试' : '暂无最近人员，可直接搜索姓名' }}
+                {{ keyword.trim() ? (isFailed ? '搜索失败，请重试' : '没有找到这个人，请换个姓名试试') : '暂无最近人员，可直接搜索姓名' }}
             </p>
         </div>
     </div>
@@ -71,7 +72,8 @@ const readHistory = () => {
 }
 const history = ref(readHistory())
 const saveHistory = (kw) => {
-    history.value = [kw, ...history.value.filter(term => term !== kw)].slice(0, 8)
+    // 边输边搜会留下「周」「周明」这类中间词，只保留最后完整的
+    history.value = [kw, ...history.value.filter(term => !kw.startsWith(term))].slice(0, 8)
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
 }
 const clearHistory = () => {
@@ -80,7 +82,7 @@ const clearHistory = () => {
 }
 
 const isFocused = ref(false)
-const { keyword, results, isSearching, onInput, search, setKeyword } = useUserSearch(saveHistory)
+const { keyword, results, isSearching, isFailed, onInput, search, setKeyword } = useUserSearch(saveHistory)
 
 const list = computed(() => (keyword.value.trim() ? results.value : props.recent))
 const isLoading = computed(() => (keyword.value.trim() ? isSearching.value : props.loading))

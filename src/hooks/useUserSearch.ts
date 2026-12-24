@@ -6,6 +6,7 @@ export function useUserSearch(onFound?: (keyword: string) => void) {
     const keyword = ref('')
     const results = ref<any[]>([])
     const isSearching = ref(false)
+    const isFailed = ref(false)
     let timer: ReturnType<typeof setTimeout>
     let requestId = 0
 
@@ -13,6 +14,7 @@ export function useUserSearch(onFound?: (keyword: string) => void) {
         clearTimeout(timer)
         const current = ++requestId
         const kw = keyword.value.trim()
+        isFailed.value = false
         if (!kw) {
             results.value = []
             isSearching.value = false
@@ -25,7 +27,9 @@ export function useUserSearch(onFound?: (keyword: string) => void) {
             results.value = list
             if (list.length) onFound?.(kw)
         } catch {
-            if (current === requestId) results.value = []
+            if (current !== requestId) return
+            results.value = []
+            isFailed.value = true
         } finally {
             if (current === requestId) isSearching.value = false
         }
@@ -48,5 +52,5 @@ export function useUserSearch(onFound?: (keyword: string) => void) {
 
     onBeforeUnmount(() => clearTimeout(timer))
 
-    return { keyword, results, isSearching, onInput, search, setKeyword }
+    return { keyword, results, isSearching, isFailed, onInput, search, setKeyword }
 }

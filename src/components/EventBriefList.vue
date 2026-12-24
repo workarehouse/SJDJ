@@ -15,7 +15,7 @@
                             <ChevronDown class="h-3.5 w-3.5 text-ink-secondary transition-transform duration-200 group-aria-expanded:rotate-180" aria-hidden="true" />
                         </span>
                     </ListboxButton>
-                    <Transition enter-active-class="transition duration-200 ease-[cubic-bezier(0.2,0,0,1)]" enter-from-class="scale-95 opacity-0"
+                    <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="scale-95 opacity-0"
                         leave-active-class="transition duration-100 ease-in" leave-to-class="scale-95 opacity-0">
                         <ListboxOptions class="absolute left-0 top-full z-10 w-[196px] origin-top-left divide-y divide-line overflow-hidden rounded-[14px] bg-white shadow-menu outline-none">
                             <ListboxOption v-for="opt in searchflgOptions" :key="opt.value" v-slot="{ active, selected }" :value="opt.value" as="template">

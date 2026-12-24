@@ -93,3 +93,15 @@ body {
         scroll-behavior: auto !important;
     }
 }
+
+@layer components {
+    /* 页面标题：企业微信顶部已有标题栏，这里用中号字，不与内容抢视线 */
+    .page-title {
+        @apply text-[22px] font-semibold leading-8 text-ink md:text-2xl md:leading-9;
+    }
+
+    /* 表单字段标题：小号灰字，让填写的内容成为主角 */
+    .field-label {
+        @apply text-[13px] font-medium leading-5 text-ink-muted;
+    }
+}

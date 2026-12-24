@@ -1,18 +1,19 @@
 <template>
-    <label class="group flex flex-col gap-1.5">
+    <label class="group flex flex-col gap-1">
         <span class="flex items-baseline justify-between">
-            <span class="text-[15px] font-semibold leading-5 transition-colors duration-150"
-                :class="error ? 'text-error' : 'text-ink group-focus-within:text-primary-text'">{{ label }}</span>
+            <span class="field-label transition-colors duration-150 group-focus-within:text-primary-text">{{ label }}</span>
             <span class="text-xs tabular-nums text-ink-muted">{{ (text || '').length }}/{{ max }}</span>
         </span>
-        <textarea ref="el" v-model="text" :rows="rows" :maxlength="max" :placeholder="placeholder" aria-required="true" :aria-invalid="Boolean(error)"
-            class="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-base leading-6 text-ink placeholder:text-ink-muted focus:outline-none focus:ring-0"></textarea>
-        <span v-if="error" role="alert" class="text-[13px] leading-[18px] text-error">{{ error }}</span>
+        <textarea ref="el" v-model="text" :rows="rows" :maxlength="max" :placeholder="placeholder" aria-required="true" :aria-invalid="Boolean(error)" @input="resize"
+            class="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[17px] leading-[26px] text-ink placeholder:text-ink-muted focus:outline-none focus:ring-0"></textarea>
+        <FieldError :text="error" class="mt-1" />
     </label>
 </template>
 
 <script setup>
-import { nextTick, onActivated, onMounted, ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import FieldError from '@/components/FieldError.vue'
 
 const text = defineModel({ type: String, default: '' })
 defineProps({
@@ -27,10 +28,19 @@ defineProps({
 const el = ref(null)
 const resize = () => {
     if (!el.value) return
+    // 重新测量时先撑住外层高度，否则页面瞬间变矮，滚动位置会跳动
+    const box = el.value.parentElement
+    box.style.minHeight = `${box.offsetHeight}px`
     el.value.style.height = 'auto'
     el.value.style.height = `${el.value.scrollHeight}px`
+    box.style.minHeight = ''
 }
-onMounted(resize)
-onActivated(resize)
 watch(text, () => nextTick(resize))
+// 首次显示、旋转屏幕、调整窗口后宽度变化，重新计算高度
+let width = 0
+useResizeObserver(el, ([entry]) => {
+    if (entry.contentRect.width === width) return
+    width = entry.contentRect.width
+    resize()
+})
 </script>
