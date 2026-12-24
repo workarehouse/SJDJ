@@ -30,6 +30,14 @@
                 </Listbox>
                 <span class="mx-0.5 h-[18px] w-px shrink-0 bg-[#D3D5DA]" aria-hidden="true"></span>
                 <TypeChips v-model="activeType" :records="records" />
+                <!-- BPM 同步：仅指定账号可见；手机只显示图标 -->
+                <button v-if="showBpmSync" type="button" :disabled="isSyncing" :aria-busy="isSyncing" aria-label="BPM同步" title="BPM同步"
+                    class="group ml-auto flex h-11 shrink-0 items-center rounded-full disabled:opacity-60" @click="syncBpm">
+                    <span class="flex h-8 w-8 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-medium text-ink-secondary transition-colors duration-200 group-hover:text-ink md:h-9 md:w-auto md:px-4">
+                        <RefreshCw class="h-4 w-4 md:h-3.5 md:w-3.5" :class="isSyncing ? 'animate-spin' : ''" aria-hidden="true" />
+                        <span class="hidden md:inline">{{ isSyncing ? '同步中…' : 'BPM同步' }}</span>
+                    </span>
+                </button>
             </div>
         </div>
 
@@ -46,9 +54,12 @@ import EventCardList from '@/components/EventCardList.vue'
 import SearchField from '@/components/SearchField.vue'
 import TypeChips from '@/components/TypeChips.vue'
 import { useEventRecords } from '@/hooks/useEventRecords'
+import { canSyncBpm } from '@/utils/currentUser'
 import { isMemo, isSupervise } from '@/utils/eventRecord'
+import http from '@/utils/http'
+import Toast from '@/utils/Toast'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/vue'
-import { Check, ChevronDown } from 'lucide-vue-next'
+import { Check, ChevronDown, RefreshCw } from 'lucide-vue-next'
 
 const keyword = ref('')
 const activeType = ref('all')
@@ -88,6 +99,23 @@ const resetFilters = () => {
     searchflg.value = ''
     activeType.value = 'all'
     fetchRecords()
+}
+
+// BPM 同步：完成后刷新列表；同步较慢，超时放宽到 60 秒
+const showBpmSync = canSyncBpm()
+const isSyncing = ref(false)
+const syncBpm = async () => {
+    if (isSyncing.value) return
+    isSyncing.value = true
+    try {
+        await http.post('/qw/syncbpmeventlogs', {}, { timeout: 60 * 1000 })
+        Toast.success('BPM同步完成')
+        fetchRecords()
+    } catch {
+        // 失败提示由 http 统一弹出
+    } finally {
+        isSyncing.value = false
+    }
 }
 
 // 首次挂载时 keep-alive 也可能紧接着触发 activated，用此标记避免重复请求

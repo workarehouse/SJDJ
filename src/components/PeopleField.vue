@@ -1,9 +1,8 @@
 <template>
     <div class="flex flex-col gap-2.5">
         <div class="flex items-baseline justify-between">
-            <span class="field-label">人员</span>
-            <span class="text-[13px] leading-5" :class="people.length ? 'text-primary-text' : 'text-ink-muted'">{{
-                people.length ? `已选 ${people.length} 人` : '可多选' }}</span>
+            <span class="field-label">请选择人员</span>
+            <span v-if="people.length" class="text-[13px] leading-5 text-primary-text">已选 {{ people.length }} 人</span>
         </div>
 
         <div v-if="loading && !chips.length" :class="GRID">
@@ -12,7 +11,7 @@
                 <div class="h-[18px] w-10 animate-pulse rounded-full bg-option"></div>
             </div>
         </div>
-        <!-- 已选人员 + 最近人员：点一下选中，再点取消 -->
+        <!-- 已选人员 + 最近人员：点一下选中，再点取消。未选中时头像右下角带空心圈，避免被当成已选 -->
         <div v-else-if="chips.length" :class="GRID">
             <button v-for="person in chips" :key="person.acct" type="button" :aria-pressed="isPicked(person)" :title="person.usrnam"
                 :class="ITEM" @click="toggle(person)">
@@ -20,6 +19,8 @@
                     <img :src="person.avatar || defaultAvatar" alt=""
                         class="h-12 w-12 rounded-full object-cover ring-offset-2 transition-shadow duration-200"
                         :class="isPicked(person) ? 'ring-2 ring-primary' : 'ring-0 ring-transparent'" />
+                    <span v-if="!isPicked(person)" aria-hidden="true"
+                        class="absolute -bottom-px -right-px h-3.5 w-3.5 rounded-full border-[1.5px] border-[#B8BBC2] bg-white"></span>
                     <Transition enter-active-class="transition duration-200 ease-spring" enter-from-class="scale-0 opacity-0"
                         leave-active-class="transition duration-100 ease-in" leave-to-class="scale-0 opacity-0">
                         <span v-if="isPicked(person)" aria-hidden="true"
@@ -29,7 +30,7 @@
                     </Transition>
                 </span>
                 <span class="max-w-full truncate px-0.5 text-[13px] leading-[18px] transition-colors"
-                    :class="isPicked(person) ? 'font-semibold text-primary-text' : 'text-ink'">{{ person.usrnam }}</span>
+                    :class="isPicked(person) ? 'font-semibold text-primary-text' : 'text-ink-secondary'">{{ person.usrnam }}</span>
             </button>
             <button type="button" aria-label="选择更多人员" :class="ITEM" @click="showPicker = true">
                 <span class="flex h-12 w-12 items-center justify-center rounded-full bg-option text-ink-secondary">

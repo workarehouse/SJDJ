@@ -130,17 +130,16 @@ const TONES = {
 }
 const DONE = { text: 'text-success', icon: 'text-success', mark: CHECK }
 
-// 任务单进度暂时隐藏，恢复显示时改为 true
-const SHOW_TASK_STEP = false
-
-// 工作方案仅在需要提报时显示；方案、完成报告仅创建未发起时按「未发起」处理
+// 左侧固定显示任务单；右侧方案和完成报告只显示一个，需要提报方案的只显示方案
+// 方案、完成报告仅创建未发起时按「未发起」处理
 const steps = computed(() => {
     const { item } = props
-    const list = []
-    if (SHOW_TASK_STEP) list.push({ procsty: PROC_TASK, label: '任务单', state: item.state })
-    if (item.submitflg === 'Y') list.push({ procsty: PROC_PLAN, label: '方案', state: item.wkstate })
-    list.push({ procsty: PROC_FINISH, label: '完成报告', state: item.finstate })
-    return list.map(({ procsty, label, state }) => {
+    return [
+        { procsty: PROC_TASK, label: '任务单', state: item.state },
+        item.submitflg === 'Y'
+            ? { procsty: PROC_PLAN, label: '方案', state: item.wkstate }
+            : { procsty: PROC_FINISH, label: '完成报告', state: item.finstate },
+    ].map(({ procsty, label, state }) => {
         const waiting = procsty === PROC_TASK && state === 'C'
         const canView = Boolean(state) && state !== 'C'
         const started = canView || waiting
