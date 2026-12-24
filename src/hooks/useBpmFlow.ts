@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, reactive } from 'vue'
+import { markLaunching } from '@/hooks/useLaunching'
 import http from '@/utils/http'
 import { getBpmSid } from '@/utils/bpmSid'
 import Toast from '@/utils/Toast'
@@ -50,7 +51,9 @@ export function useBpmFlow(onLaunched: () => void) {
         if (!flow.target || flow.launching) return
         flow.launching = true
         try {
-            await http.post('/qw/createsuptskpro', { id: flow.target.id })
+            const { id } = flow.target
+            await http.post('/qw/createsuptskpro', { id })
+            markLaunching({ id })
             flow.showConfirm = false
             Toast.success('任务单已发起')
             onLaunched()

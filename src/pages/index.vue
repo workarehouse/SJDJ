@@ -101,24 +101,31 @@
                 </form>
 
                 <!-- 查询：电脑端标题、切换、搜索框同一行 -->
-                <div v-else key="query" class="md:flex md:flex-wrap md:items-center md:px-8 md:pt-7">
-                    <div class="flex items-center justify-between px-4 pb-1 pt-3.5 md:gap-5 md:p-0">
-                        <h1 class="page-title">查询</h1>
-                        <!-- 查询方式：按事项 / 按人员；点击区 44px，外观 36px -->
-                        <div role="group" aria-label="查询方式" class="relative grid h-11 w-[164px] grid-cols-2 md:w-[180px]">
-                            <span class="absolute inset-x-0 inset-y-1 rounded-[10px] bg-fill" aria-hidden="true"></span>
-                            <span class="absolute inset-y-1.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-white shadow-[0_1px_3px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-standard"
-                                :class="queryMode === 'person' ? 'translate-x-full' : ''" aria-hidden="true"></span>
-                            <button v-for="mode in queryModes" :key="mode.value" type="button" :aria-pressed="queryMode === mode.value"
-                                class="relative rounded-lg text-sm font-semibold transition-colors duration-200"
-                                :class="queryMode === mode.value ? 'text-ink' : 'text-ink-secondary'" @click="switchQueryMode(mode.value)">
-                                {{ mode.label }}
-                            </button>
-                        </div>
-                    </div>
+                <!-- 过渡动画要加在普通元素上：直接加在 PullRefresh 组件上，切走时动画可能结束不了，页面变空白 -->
+                <div v-else key="query">
+                    <PullRefresh :refresh="refreshQuery">
+                        <!-- 手机撑满屏幕，记录少时空白处也能下拉 -->
+                        <div class="min-h-[calc(100dvh-var(--tabbar))] md:flex md:min-h-0 md:flex-wrap md:items-center md:px-8 md:pt-7">
+                            <div class="flex items-center justify-between px-4 pb-1 pt-3.5 md:gap-5 md:p-0">
+                                <h1 class="page-title">查询</h1>
+                                <!-- 查询方式：按事项 / 按人员；点击区 44px，外观 36px -->
+                                <div role="group" aria-label="查询方式" class="relative grid h-11 w-[164px] grid-cols-2 md:w-[180px]">
+                                    <span class="absolute inset-x-0 inset-y-1 rounded-[10px] bg-fill" aria-hidden="true"></span>
+                                    <span class="absolute inset-y-1.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-white shadow-[0_1px_3px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-standard"
+                                        :class="queryMode === 'person' ? 'translate-x-full' : ''" aria-hidden="true"></span>
+                                    <button v-for="mode in queryModes" :key="mode.value" type="button" :aria-pressed="queryMode === mode.value"
+                                        class="relative rounded-lg text-sm font-semibold transition-colors duration-200"
+                                        :class="queryMode === mode.value ? 'text-ink' : 'text-ink-secondary'" @click="switchQueryMode(mode.value)">
+                                        {{ mode.label }}
+                                    </button>
+                                </div>
+                            </div>
 
-                    <EventBriefList v-if="queryMode === 'event'" />
-                    <PersonQuery v-else :recent="recentPeople" :loading="isLoadingRecent" @select="goToPersonList" />
+                            <EventBriefList v-if="queryMode === 'event'" ref="queryRef" />
+                            <PersonQuery v-else ref="queryRef" :recent="recentPeople" :loading="isLoadingRecent" :reload-recent="fetchRecentPeople"
+                                @select="goToPersonList" />
+                        </div>
+                    </PullRefresh>
                 </div>
             </Transition>
         </div>
@@ -157,6 +164,7 @@ import { clearDraft, loadDraft, saveDraft } from '@/utils/draft'
 import { formatDayWithWeek } from '@/utils/eventRecord'
 import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen'
+import { markLaunching } from '@/hooks/useLaunching'
 import { useRecentPeople } from '@/hooks/useRecentPeople'
 import { getKpiRequired, useRequiredCheck } from '@/hooks/useRequiredCheck'
 import AppSheet from '@/components/AppSheet.vue'
@@ -165,6 +173,7 @@ import FieldError from '@/components/FieldError.vue'
 import KpiField from '@/components/KpiField.vue'
 import PeopleField from '@/components/PeopleField.vue'
 import PersonQuery from '@/components/PersonQuery.vue'
+import PullRefresh from '@/components/PullRefresh.vue'
 import SubmitButton from '@/components/SubmitButton.vue'
 import SummaryList from '@/components/SummaryList.vue'
 import TextField from '@/components/TextField.vue'
@@ -373,6 +382,8 @@ const onSubmit = async () => {
             // 督办专属：工作目标、是否提报工作方案
             ...(isSupervise ? { eventobj: form.workgoal, submitflg: form.needplan } : {}),
         })
+        // 督办登记后会自动发起任务单，状态同步前列表显示「发起中」
+        if (isSupervise) markLaunching({ eventmsg: form.eventmsg, findat: form.findat })
         submittedRows.value = summary
         showSuccess.value = true
         // 已提交成功，立即清空表单和草稿，避免刷新后被当成未提交内容恢复
@@ -396,6 +407,10 @@ const queryModes = [
     { label: '按人员', value: 'person' },
 ]
 const queryMode = ref(route.query.qmode === 'person' ? 'person' : 'event')
+
+// 下拉刷新当前显示的查询列表
+const queryRef = ref(null)
+const refreshQuery = () => queryRef.value?.refresh()
 
 const switchQueryMode = (mode) => {
     if (mode === queryMode.value) return

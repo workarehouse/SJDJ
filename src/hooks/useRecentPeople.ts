@@ -13,8 +13,10 @@ export function useRecentPeople() {
             const bdat = dayjs().subtract(1, 'month').format('YYYY-MM-DD')
             const edat = dayjs().add(1, 'day').format('YYYY-MM-DD')
             recentPeople.value = ((await http.post('/qw/findmyusers', { qryflg: 4, bdat, edat })) as any) ?? []
+            return true
         } catch {
             // 失败提示由 http 统一弹出，保留已有数据
+            return false
         } finally {
             isLoadingRecent.value = false
         }

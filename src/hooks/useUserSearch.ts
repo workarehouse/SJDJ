@@ -10,30 +10,40 @@ export function useUserSearch(onFound?: (keyword: string) => void) {
     let timer: ReturnType<typeof setTimeout>
     let requestId = 0
 
-    const search = async () => {
+    const runSearch = async (isPullRefresh: boolean) => {
         clearTimeout(timer)
         const current = ++requestId
         const kw = keyword.value.trim()
-        isFailed.value = false
         if (!kw) {
             results.value = []
+            isFailed.value = false
             isSearching.value = false
             return
         }
-        isSearching.value = true
+        // 下拉刷新有自己的加载提示，保持当前内容不变
+        if (!isPullRefresh) {
+            isFailed.value = false
+            isSearching.value = true
+        }
         try {
             const list = ((await http.post('/qw/searchusers', { keyword: kw })) as any) ?? []
             if (current !== requestId) return
             results.value = list
+            isFailed.value = false
             if (list.length) onFound?.(kw)
+            return true
         } catch {
             if (current !== requestId) return
+            // 下拉刷新时关键字没变，失败后保留原来的结果
+            if (isPullRefresh && results.value.length) return
             results.value = []
             isFailed.value = true
         } finally {
             if (current === requestId) isSearching.value = false
         }
     }
+    const search = () => runSearch(false)
+    const refresh = () => runSearch(true)
 
     const onInput = () => {
         clearTimeout(timer)
@@ -52,5 +62,5 @@ export function useUserSearch(onFound?: (keyword: string) => void) {
 
     onBeforeUnmount(() => clearTimeout(timer))
 
-    return { keyword, results, isSearching, isFailed, onInput, search, setKeyword }
+    return { keyword, results, isSearching, isFailed, onInput, search, refresh, setKeyword }
 }

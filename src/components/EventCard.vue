@@ -61,6 +61,7 @@
 import { computed, ref } from 'vue'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { useAvatars } from '@/hooks/useAvatars'
+import { isLaunching } from '@/hooks/useLaunching'
 import {
     assigneeText, daysToDue, formatDay, getStateText, isMemo, isVoid,
     PROC_FINISH, PROC_PLAN, PROC_TASK,
@@ -91,7 +92,9 @@ const avatarSrc = computed(() => {
     return url && url !== brokenAvatar.value ? url : defaultAvatar
 })
 const detailText = computed(() => (memo.value ? props.item.kpistyitem : props.item.eventobj))
-const canLaunch = computed(() => !memo.value && props.item.state === 'C')
+// 刚登记或刚发起、流程系统还没同步：显示「发起中」，不显示发起按钮
+const launching = computed(() => isLaunching(props.item))
+const canLaunch = computed(() => !memo.value && props.item.state === 'C' && !launching.value)
 
 const GRAY = 'bg-line text-ink-secondary'
 
@@ -104,6 +107,7 @@ const tag = computed(() => {
         return item.kpistytxt ? { text: item.kpistytxt, cls: kindCls } : null
     }
     if (isVoid(item)) return { text: '作废', cls: GRAY }
+    if (launching.value) return { text: '发起中', cls: 'bg-primary-soft text-primary-strong' }
     // 期限标签只在逾期时显示
     const days = daysToDue(item)
     return days !== null && days < 0 ? { text: `已逾期 ${-days} 天`, cls: 'bg-danger-soft text-error' } : null

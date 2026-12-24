@@ -2,9 +2,9 @@
     <!-- 电脑端用 contents 让搜索框与页面标题排在同一行 -->
     <div class="md:contents">
         <!-- 手机：搜索和筛选吸顶 -->
-        <div class="sticky top-0 z-20 bg-page/95 pb-1 pt-2 backdrop-blur-xl md:contents">
+        <div class="sticky top-[calc(var(--pull-offset)*-1)] z-20 bg-page/95 pb-1 pt-2 backdrop-blur-xl md:contents">
             <SearchField v-model="keyword" placeholder="搜索事项内容" class="mx-4 md:mx-0 md:ml-auto md:w-[380px]"
-                @input="onKeywordInput" @search="fetchRecords" @clear="clearKeyword" />
+                @input="fetchLater" @search="fetchRecords" @clear="clearKeyword" />
 
             <div class="flex items-center gap-1.5 px-4 pt-0.5 md:mb-3 md:mt-3 md:w-full md:px-0">
                 <!-- 查询范围 -->
@@ -41,22 +41,17 @@
 </template>
 
 <script setup>
-import { computed, onActivated, onBeforeUnmount, onMounted, ref } from 'vue'
-import http from '@/utils/http'
+import { computed, onActivated, onMounted, ref } from 'vue'
 import EventCardList from '@/components/EventCardList.vue'
 import SearchField from '@/components/SearchField.vue'
 import TypeChips from '@/components/TypeChips.vue'
+import { useEventRecords } from '@/hooks/useEventRecords'
 import { isMemo, isSupervise } from '@/utils/eventRecord'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/vue'
 import { Check, ChevronDown } from 'lucide-vue-next'
 
-const records = ref([])
-const isLoading = ref(false)
-const isFailed = ref(false)
 const keyword = ref('')
 const activeType = ref('all')
-let searchTimer = null
-let requestId = 0
 
 // 查询范围 searchflg：空=与我相关 1=我下达的 2=我考核的 3=我主责的
 const searchflg = ref('')
@@ -69,35 +64,13 @@ const searchflgOptions = [
 const searchflgLabel = computed(() => searchflgOptions.find(o => o.value === searchflg.value)?.label)
 
 // acct 传空：查询当前用户相关的事项
-const fetchRecords = async () => {
-    clearTimeout(searchTimer)
-    const current = ++requestId
-    isLoading.value = true
-    try {
-        const result = await http.post('/qw/searchevents', {
-            acct: '',
-            bdat: '',
-            edat: '',
-            keyword: keyword.value.trim(),
-            searchflg: searchflg.value,
-        })
-        if (current !== requestId) return
-        records.value = result ?? []
-        isFailed.value = false
-    } catch {
-        // 不保留与当前筛选条件不符的旧数据
-        if (current !== requestId) return
-        records.value = []
-        isFailed.value = true
-    } finally {
-        if (current === requestId) isLoading.value = false
-    }
-}
-
-const onKeywordInput = () => {
-    clearTimeout(searchTimer)
-    searchTimer = setTimeout(fetchRecords, 400)
-}
+const { records, isLoading, isFailed, fetchRecords, fetchLater, refresh } = useEventRecords(() => ({
+    acct: '',
+    bdat: '',
+    edat: '',
+    keyword: keyword.value.trim(),
+    searchflg: searchflg.value,
+}))
 
 const clearKeyword = () => {
     keyword.value = ''
@@ -132,5 +105,6 @@ onActivated(() => {
     if (!justMounted) fetchRecords()
 })
 
-onBeforeUnmount(() => clearTimeout(searchTimer))
+// 供查询页下拉刷新调用
+defineExpose({ refresh })
 </script>

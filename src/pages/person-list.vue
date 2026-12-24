@@ -2,64 +2,69 @@
     <section class="min-h-screen bg-page pb-10">
         <TopNav active="query" desktop-only @change="tab => router.push({ path: '/', query: { tab } })" />
 
-        <div class="mx-auto w-full max-w-md md:max-w-[1216px] md:px-4">
-            <button type="button" class="ml-2 mt-1 flex h-11 items-center gap-0.5 px-2 text-base text-primary-text md:mt-3 md:text-[15px]" @click="goBack">
-                <ChevronLeft class="h-5 w-5" aria-hidden="true" />
-                人员
-            </button>
-
-            <!-- 人员信息 -->
-            <div class="flex items-center gap-3.5 px-4 pb-3 pt-1">
-                <img v-if="personAvatar && !avatarLoadError" :src="personAvatar" alt=""
-                    class="h-[60px] w-[60px] shrink-0 rounded-full object-cover" @error="avatarLoadError = true" />
-                <span v-else class="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-primary-tint text-2xl font-semibold text-primary-strong"
-                    aria-hidden="true">{{ personInitial }}</span>
-                <div class="min-w-0 flex-1">
-                    <h1 class="page-title truncate">{{ personName }}</h1>
-                    <p class="truncate text-sm leading-5 text-ink-secondary">{{ personPost || '暂无职位信息' }}</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 筛选栏：吸顶 -->
-        <div class="sticky top-0 z-20 bg-page/95 backdrop-blur-xl md:static md:bg-transparent md:backdrop-blur-none">
-            <div class="mx-auto w-full max-w-md px-4 pb-1 md:max-w-[1216px] md:px-8 md:pb-3">
-                <div class="flex h-12 items-center">
-                    <TypeChips v-model="activeType" :records="personRecords" />
-                    <button type="button" aria-label="日期筛选" :aria-pressed="hasDateFilter" class="ml-auto" :class="iconClass(hasDateFilter)"
-                        @click="showDatePicker = true">
-                        <CalendarDays class="h-[22px] w-[22px]" :stroke-width="1.8" aria-hidden="true" />
+        <PullRefresh :refresh="refresh">
+            <!-- 撑满屏幕，记录少时空白处也能下拉 -->
+            <div class="flow-root min-h-[calc(100dvh-40px)] md:min-h-0">
+                <div class="mx-auto w-full max-w-md md:max-w-[1216px] md:px-4">
+                    <button type="button" class="ml-2 mt-1 flex h-11 items-center gap-0.5 px-2 text-base text-primary-text md:mt-3 md:text-[15px]" @click="goBack">
+                        <ChevronLeft class="h-5 w-5" aria-hidden="true" />
+                        人员
                     </button>
-                    <button type="button" aria-label="关键字搜索" :aria-expanded="showSearch" class="-mr-2.5 md:mr-0" :class="iconClass(showSearch)" @click="toggleSearch">
-                        <Search class="h-[22px] w-[22px]" :stroke-width="1.8" aria-hidden="true" />
-                    </button>
+
+                    <!-- 人员信息 -->
+                    <div class="flex items-center gap-3.5 px-4 pb-3 pt-1">
+                        <img v-if="personAvatar && !avatarLoadError" :src="personAvatar" alt=""
+                            class="h-[60px] w-[60px] shrink-0 rounded-full object-cover" @error="avatarLoadError = true" />
+                        <span v-else class="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-primary-tint text-2xl font-semibold text-primary-strong"
+                            aria-hidden="true">{{ personInitial }}</span>
+                        <div class="min-w-0 flex-1">
+                            <h1 class="page-title truncate">{{ personName }}</h1>
+                            <p class="truncate text-sm leading-5 text-ink-secondary">{{ personPost || '暂无职位信息' }}</p>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- 可折叠搜索框 -->
-                <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="-translate-y-1 opacity-0"
-                    leave-active-class="transition duration-100 ease-in" leave-to-class="-translate-y-1 opacity-0">
-                    <SearchField v-if="showSearch" ref="searchFieldRef" v-model="keyword" placeholder="搜索事项内容" class="mb-1 mt-0.5 md:max-w-[480px]"
-                        @input="onKeywordInput" @search="fetchRecords" @clear="clearKeyword" />
-                </Transition>
+                <!-- 筛选栏：吸顶 -->
+                <div class="sticky top-[calc(var(--pull-offset)*-1)] z-20 bg-page/95 backdrop-blur-xl md:static md:bg-transparent md:backdrop-blur-none">
+                    <div class="mx-auto w-full max-w-md px-4 pb-1 md:max-w-[1216px] md:px-8 md:pb-3">
+                        <div class="flex h-12 items-center">
+                            <TypeChips v-model="activeType" :records="personRecords" />
+                            <button type="button" aria-label="日期筛选" :aria-pressed="hasDateFilter" class="ml-auto" :class="iconClass(hasDateFilter)"
+                                @click="showDatePicker = true">
+                                <CalendarDays class="h-[22px] w-[22px]" :stroke-width="1.8" aria-hidden="true" />
+                            </button>
+                            <button type="button" aria-label="关键字搜索" :aria-expanded="showSearch" class="-mr-2.5 md:mr-0" :class="iconClass(showSearch)" @click="toggleSearch">
+                                <Search class="h-[22px] w-[22px]" :stroke-width="1.8" aria-hidden="true" />
+                            </button>
+                        </div>
 
-                <!-- 已选日期范围：点一下清除 -->
-                <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="-translate-y-1 opacity-0"
-                    leave-active-class="transition duration-100 ease-in" leave-to-class="-translate-y-1 opacity-0">
-                    <button v-if="hasDateFilter" type="button" :aria-label="`清除日期筛选 ${dateRange}`" class="flex h-11 items-center" @click="clearDateFilter">
-                        <span class="flex h-8 items-center gap-1.5 rounded-full bg-primary-tint pl-3 pr-2.5 text-sm font-semibold tabular-nums text-primary-strong">
-                            {{ dateRange }}
-                            <X class="h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                    </button>
-                </Transition>
+                        <!-- 可折叠搜索框 -->
+                        <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="-translate-y-1 opacity-0"
+                            leave-active-class="transition duration-100 ease-in" leave-to-class="-translate-y-1 opacity-0">
+                            <SearchField v-if="showSearch" ref="searchFieldRef" v-model="keyword" placeholder="搜索事项内容" class="mb-1 mt-0.5 md:max-w-[480px]"
+                                @input="fetchLater" @search="fetchRecords" @clear="clearKeyword" />
+                        </Transition>
+
+                        <!-- 已选日期范围：点一下清除 -->
+                        <Transition enter-active-class="transition duration-200 ease-standard" enter-from-class="-translate-y-1 opacity-0"
+                            leave-active-class="transition duration-100 ease-in" leave-to-class="-translate-y-1 opacity-0">
+                            <button v-if="hasDateFilter" type="button" :aria-label="`清除日期筛选 ${dateRange}`" class="flex h-11 items-center" @click="clearDateFilter">
+                                <span class="flex h-8 items-center gap-1.5 rounded-full bg-primary-tint pl-3 pr-2.5 text-sm font-semibold tabular-nums text-primary-strong">
+                                    {{ dateRange }}
+                                    <X class="h-3.5 w-3.5" aria-hidden="true" />
+                                </span>
+                            </button>
+                        </Transition>
+                    </div>
+                </div>
+
+                <!-- 记录列表 -->
+                <div class="mx-auto w-full max-w-md px-4 pt-1.5 md:max-w-[1216px] md:px-8 md:pt-0">
+                    <EventCardList :records="filteredPersonRecords" :loading="isLoading" :failed="isFailed" :filtered="isFiltered" detailed :owner="personName"
+                        @refresh="fetchRecords" @retry="fetchRecords" @reset="resetFilters" />
+                </div>
             </div>
-        </div>
-
-        <!-- 记录列表 -->
-        <div class="mx-auto w-full max-w-md px-4 pt-1.5 md:max-w-[1216px] md:px-8 md:pt-0">
-            <EventCardList :records="filteredPersonRecords" :loading="isLoading" :failed="isFailed" :filtered="isFiltered" detailed :owner="personName"
-                @refresh="fetchRecords" @retry="fetchRecords" @reset="resetFilters" />
-        </div>
+        </PullRefresh>
 
         <van-calendar ref="calendarRef" v-model:show="showDatePicker" type="range" :show-confirm="false" color="#1F6FE0"
             :min-date="MIN_DATE" :max-date="maxDate" :default-date="calendarRange" allow-same-day teleport="body"
@@ -68,14 +73,15 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import dayjs from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
-import http from '@/utils/http'
 import EventCardList from '@/components/EventCardList.vue'
+import PullRefresh from '@/components/PullRefresh.vue'
 import SearchField from '@/components/SearchField.vue'
 import TopNav from '@/components/TopNav.vue'
 import TypeChips from '@/components/TypeChips.vue'
+import { useEventRecords } from '@/hooks/useEventRecords'
 import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { isMemo, isSupervise } from '@/utils/eventRecord'
 import { CalendarDays, ChevronLeft, Search, X } from 'lucide-vue-next'
@@ -120,49 +126,18 @@ const showSearch = ref(false)
 const searchFieldRef = ref(null)
 const selectedDateRange = ref([])
 const activeType = ref('all')
-const personRecords = ref([])
 const keyword = ref('')
-const isLoading = ref(false)
-const isFailed = ref(false)
-let searchTimer = null
-let requestId = 0
 
-const fetchRecords = async () => {
-    clearTimeout(searchTimer)
-    const current = ++requestId
-    const [bdat, edat] = selectedDateRange.value.length === 2
-        ? [
-            selectedDateRange.value[0] + ' 00:00:00',
-            selectedDateRange.value[1] + ' 23:59:59',
-        ]
-        : ['', '']
-    isLoading.value = true
-    try {
-        const result = await http.post('/qw/searchevents', {
-            acct: route.query.acct ?? '',
-            bdat,
-            edat,
-            keyword: keyword.value.trim(),
-            searchflg: '4',
-        })
-        if (current !== requestId) return
-        personRecords.value = result ?? []
-        isFailed.value = false
-    } catch {
-        if (current !== requestId) return
-        personRecords.value = []
-        isFailed.value = true
-    } finally {
-        if (current === requestId) isLoading.value = false
+const { records: personRecords, isLoading, isFailed, fetchRecords, fetchLater, refresh } = useEventRecords(() => {
+    const [bdat, edat] = selectedDateRange.value
+    return {
+        acct: route.query.acct ?? '',
+        bdat: hasDateFilter.value ? `${bdat} 00:00:00` : '',
+        edat: hasDateFilter.value ? `${edat} 23:59:59` : '',
+        keyword: keyword.value.trim(),
+        searchflg: '4',
     }
-}
-
-const onKeywordInput = () => {
-    clearTimeout(searchTimer)
-    searchTimer = setTimeout(() => {
-        fetchRecords()
-    }, 400)
-}
+})
 
 const toggleSearch = async () => {
     showSearch.value = !showSearch.value
@@ -236,7 +211,6 @@ const clearDateFilter = () => {
 }
 
 onMounted(fetchRecords)
-onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
 
 <route lang="yaml">

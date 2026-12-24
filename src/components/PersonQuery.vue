@@ -1,7 +1,7 @@
 <template>
     <!-- 电脑端用 contents 让搜索框与页面标题排在同一行 -->
     <div class="md:contents">
-        <div class="sticky top-0 z-20 bg-page/95 pb-1 pt-2 backdrop-blur-xl md:contents">
+        <div class="sticky top-[calc(var(--pull-offset)*-1)] z-20 bg-page/95 pb-1 pt-2 backdrop-blur-xl md:contents">
             <SearchField v-model="keyword" placeholder="搜索人员" class="mx-4 md:mx-0 md:ml-auto md:w-[380px]"
                 @input="onInput" @search="search" @clear="setKeyword('')" @focus="isFocused = true" @blur="isFocused = false" />
         </div>
@@ -57,6 +57,8 @@ import { ChevronRight } from 'lucide-vue-next'
 const props = defineProps({
     recent: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
+    // 重新加载最近人员，返回是否成功
+    reloadRecent: { type: Function, required: true },
 })
 const emit = defineEmits(['select'])
 
@@ -82,8 +84,11 @@ const clearHistory = () => {
 }
 
 const isFocused = ref(false)
-const { keyword, results, isSearching, isFailed, onInput, search, setKeyword } = useUserSearch(saveHistory)
+const { keyword, results, isSearching, isFailed, onInput, search, refresh: refreshResults, setKeyword } = useUserSearch(saveHistory)
 
 const list = computed(() => (keyword.value.trim() ? results.value : props.recent))
 const isLoading = computed(() => (keyword.value.trim() ? isSearching.value : props.loading))
+
+// 供查询页下拉刷新调用：有关键字时重新搜索，否则刷新最近人员
+defineExpose({ refresh: () => (keyword.value.trim() ? refreshResults() : props.reloadRecent()) })
 </script>
