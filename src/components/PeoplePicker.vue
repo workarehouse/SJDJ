@@ -7,22 +7,12 @@
             </button>
         </div>
 
-        <div class="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-page pl-3 focus-within:ring-2 focus-within:ring-primary/20">
-            <Search class="h-[18px] w-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
-            <input v-model="keyword" type="text" inputmode="search" aria-label="搜索人员" placeholder="搜索姓名"
-                autocomplete="off"
-                class="h-10 min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink placeholder:text-ink-muted focus:ring-0"
-                @input="onInput" @keydown.enter.prevent="search" />
-            <button v-if="keyword" type="button" aria-label="清空搜索" @click="setKeyword('')"
-                class="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted">
-                <CircleX class="h-4 w-4" aria-hidden="true" />
-            </button>
-        </div>
+        <SearchField v-model="keyword" placeholder="搜索姓名" class="shrink-0" @input="onInput" @search="search" @clear="setKeyword('')" />
 
         <!-- 已选人员：点一下移除 -->
         <div v-if="picked.length" class="flex max-h-[104px] shrink-0 flex-wrap gap-2 overflow-y-auto">
             <button v-for="person in picked" :key="person.acct" type="button" :aria-label="`移除${person.usrnam}`"
-                class="flex h-11 items-center gap-1.5 rounded-lg bg-primary-soft pl-1.5 pr-3 text-[15px] font-medium text-primary-text"
+                class="flex h-11 items-center gap-1.5 rounded-full bg-primary-soft pl-2 pr-3.5 text-[15px] font-medium text-primary-strong"
                 @click="toggle(person)">
                 <img :src="person.avatar || defaultAvatar" alt="" class="h-7 w-7 rounded-full object-cover" />
                 {{ person.usrnam }}
@@ -61,7 +51,7 @@
         </div>
 
         <button type="button"
-            class="h-12 shrink-0 rounded-lg bg-primary text-base font-semibold text-white transition-colors hover:bg-primary-text active:bg-primary-text"
+            class="h-12 shrink-0 rounded-xl bg-primary text-base font-semibold text-white transition-colors hover:bg-primary-text active:bg-primary-text"
             @click="onConfirm">
             {{ picked.length ? `确定（已选 ${picked.length} 人）` : '确定' }}
         </button>
@@ -73,9 +63,10 @@ import { computed, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import http from '@/utils/http'
 import AppSheet from '@/components/AppSheet.vue'
+import SearchField from '@/components/SearchField.vue'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { useUserSearch } from '@/hooks/useUserSearch'
-import { Check, CircleX, Search, X } from 'lucide-vue-next'
+import { Check, X } from 'lucide-vue-next'
 
 const show = defineModel('show', { type: Boolean, default: false })
 const props = defineProps({ selected: { type: Array, default: () => [] } })

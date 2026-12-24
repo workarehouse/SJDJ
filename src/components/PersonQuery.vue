@@ -1,56 +1,57 @@
 <template>
-    <div class="flex flex-col gap-3">
-        <div class="flex h-[46px] items-center gap-2 rounded-lg bg-white pl-3.5 shadow-card focus-within:ring-2 focus-within:ring-primary/20 md:w-[420px]">
-            <Search class="h-[18px] w-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
-            <input v-model="keyword" type="text" inputmode="search" aria-label="搜索人员" placeholder="搜索人员" autocomplete="off"
-                class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink placeholder:text-ink-muted focus:ring-0"
-                @input="onInput" @keydown.enter="search" @focus="isFocused = true" @blur="isFocused = false" />
-            <button v-if="keyword" type="button" aria-label="清空搜索" @click="setKeyword('')"
-                class="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted">
-                <CircleX class="h-4 w-4" aria-hidden="true" />
-            </button>
+    <!-- 电脑端用 contents 让搜索框与页面标题排在同一行 -->
+    <div class="md:contents">
+        <div class="sticky top-0 z-20 bg-page/95 pb-1 pt-2 backdrop-blur-xl md:contents">
+            <SearchField v-model="keyword" placeholder="搜索人员" class="mx-4 md:mx-0 md:ml-auto md:w-[380px]"
+                @input="onInput" @search="search" @clear="setKeyword('')" @focus="isFocused = true" @blur="isFocused = false" />
         </div>
 
-        <!-- 最近搜索：点进搜索框时显示 -->
-        <div v-if="isFocused && !keyword && history.length" class="flex flex-wrap items-center gap-2" @mousedown.prevent>
-            <button v-for="term in history" :key="term" type="button" @click="setKeyword(term)"
-                class="h-9 rounded-lg bg-white px-3 text-sm text-ink shadow-card active:bg-black/[0.04]">{{ term }}</button>
-            <button type="button" class="h-9 px-2 text-[13px] text-ink-muted" @click="clearHistory">清除记录</button>
-        </div>
-
-        <p class="mt-1.5 text-[13px] font-semibold leading-[18px] text-ink-muted">
-            {{ keyword.trim() ? '搜索结果' : '最近人员' }}
-        </p>
-
-        <div v-if="list.length"
-            class="overflow-hidden rounded-card bg-white shadow-card md:grid md:grid-cols-[repeat(auto-fill,minmax(330px,1fr))] md:gap-3 md:overflow-visible md:bg-transparent md:shadow-none">
-            <button v-for="person in list" :key="person.acct" type="button" @click="emit('select', person)"
-                class="flex min-h-[64px] w-full items-center gap-3 border-b border-line px-4 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[#FAFAFB] active:bg-black/[0.04] md:rounded-card md:border-0 md:bg-white md:shadow-card">
-                <img :src="person.avatar || defaultAvatar" alt="" class="h-[42px] w-[42px] shrink-0 rounded-lg object-cover" />
-                <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-medium leading-[22px] text-ink">{{ person.usrnam }}</span>
-                    <span class="block truncate text-[13px] leading-[18px] text-ink-muted">{{ person.postnam }}</span>
-                </span>
-                <ChevronRight class="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            </button>
-        </div>
-        <div v-else-if="isLoading" class="rounded-card bg-white shadow-card" aria-busy="true">
-            <div v-for="i in 3" :key="i" class="flex min-h-[64px] items-center gap-3 px-4">
-                <div class="h-[42px] w-[42px] animate-pulse rounded-lg bg-slate-200/80"></div>
-                <div class="h-3.5 w-1/3 animate-pulse rounded-full bg-slate-200/80"></div>
+        <div class="px-4 pb-6 pt-2 md:mt-4 md:w-full md:p-0">
+            <!-- 最近搜索：点进搜索框时显示 -->
+            <div v-if="isFocused && !keyword && history.length" class="mb-3 flex animate-rise flex-wrap items-center gap-2" @mousedown.prevent>
+                <button v-for="term in history" :key="term" type="button" @click="setKeyword(term)"
+                    class="h-9 rounded-full bg-white px-3.5 text-sm text-ink active:bg-black/[0.04]">{{ term }}</button>
+                <button type="button" class="h-9 px-2 text-[13px] text-ink-muted" @click="clearHistory">清除记录</button>
             </div>
+
+            <h2 class="mb-2 ml-4 text-[13px] font-medium leading-[18px] text-ink-muted md:ml-0">
+                {{ keyword.trim() ? '搜索结果' : '最近人员' }}
+            </h2>
+
+            <div v-if="list.length"
+                class="animate-rise overflow-hidden rounded-card bg-white md:grid md:grid-cols-[repeat(auto-fill,minmax(330px,1fr))] md:gap-3 md:overflow-visible md:bg-transparent">
+                <button v-for="person in list" :key="person.acct" type="button" @click="emit('select', person)"
+                    class="group flex w-full items-center gap-3 pl-4 text-left transition-colors hover:bg-[#FAFAFB] focus-visible:-outline-offset-2 active:bg-black/[0.04] md:rounded-card md:bg-white">
+                    <img :src="person.avatar || defaultAvatar" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover" />
+                    <!-- 分隔线从文字处开始，不压头像 -->
+                    <span class="flex min-h-16 min-w-0 flex-1 items-center gap-2 border-t border-line py-2 pr-3.5 group-first:border-t-0 md:border-t-0">
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-base font-medium leading-[22px] text-ink">{{ person.usrnam }}</span>
+                            <span class="block truncate text-[13px] leading-[18px] text-ink-muted">{{ person.postnam }}</span>
+                        </span>
+                        <ChevronRight class="h-4 w-4 shrink-0 text-[#A3A5AC]" aria-hidden="true" />
+                    </span>
+                </button>
+            </div>
+            <div v-else-if="isLoading" class="rounded-card bg-white" aria-busy="true">
+                <div v-for="i in 3" :key="i" class="flex min-h-16 items-center gap-3 px-4">
+                    <div class="h-10 w-10 animate-pulse rounded-full bg-slate-200/80"></div>
+                    <div class="h-3.5 w-1/3 animate-pulse rounded-full bg-slate-200/80"></div>
+                </div>
+            </div>
+            <p v-else class="px-4 py-10 text-center text-[15px] text-ink-secondary">
+                {{ keyword.trim() ? '没有找到这个人，请换个姓名试试' : '暂无最近人员，可直接搜索姓名' }}
+            </p>
         </div>
-        <p v-else class="rounded-card bg-white px-4 py-8 text-center text-[15px] text-ink-secondary shadow-card">
-            {{ keyword.trim() ? '没有找到这个人，请换个姓名试试' : '暂无最近人员，可直接搜索姓名' }}
-        </p>
     </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
+import SearchField from '@/components/SearchField.vue'
 import defaultAvatar from '@/assets/default-avatar.svg'
 import { useUserSearch } from '@/hooks/useUserSearch'
-import { ChevronRight, CircleX, Search } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 
 const props = defineProps({
     recent: { type: Array, default: () => [] },

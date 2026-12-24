@@ -3,33 +3,39 @@
         <TopNav active="record" desktop-only @change="tab => router.push({ path: '/', query: { tab } })" />
 
         <!-- 与登记表单（index.vue 备忘录）保持同一套样式 -->
-        <form class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 pt-4 md:min-h-0 md:max-w-[1080px] md:gap-4 md:px-8 md:pt-6"
+        <form class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 pt-1 md:min-h-0 md:max-w-[1080px] md:gap-4 md:px-8 md:pt-3"
             novalidate @submit.prevent="onSubmit">
-            <div class="hidden items-center gap-2 md:flex">
-                <button type="button" aria-label="返回" class="-ml-2 flex h-11 w-11 items-center justify-center text-ink-secondary"
-                    @click="router.back()">
+            <div>
+                <button type="button" class="ml-2 flex h-11 items-center gap-0.5 px-2 text-base text-primary-text md:-ml-2 md:text-[15px]" @click="router.back()">
                     <ChevronLeft class="h-5 w-5" aria-hidden="true" />
+                    返回
                 </button>
-                <h1 class="text-[22px] font-semibold leading-[30px] text-ink">编辑备忘录</h1>
+                <h1 class="px-4 text-[28px] font-bold leading-9 text-ink md:px-0 md:text-[30px] md:leading-10">编辑备忘录</h1>
             </div>
 
-            <div class="mx-4 rounded-card bg-white shadow-card md:mx-0 md:flex md:flex-wrap md:items-start md:gap-4 md:bg-transparent md:shadow-none">
-                <div :class="COLUMN" class="md:min-w-0 md:flex-[999_1_480px]">
-                    <PeopleField v-model="people" :class="FIELD" data-field="contacts" :recent="recentPeople"
-                        :loading="isLoadingRecent" :error="formErrors.contacts" />
-                    <TextField v-model="form.eventmsg" :class="FIELD" data-field="eventmsg" label="内容"
-                        :rows="isDesktop ? 9 : 3" placeholder="发生了什么？写清时间和事情经过" :error="formErrors.eventmsg" />
+            <div class="flex flex-col gap-3 px-4 md:flex-row md:flex-wrap md:items-start md:gap-4 md:px-0">
+                <div class="flex flex-col gap-3 md:min-w-0 md:flex-[999_1_480px] md:gap-4">
+                    <div :class="CARD">
+                        <PeopleField v-model="people" :class="FIELD" data-field="contacts" :recent="recentPeople"
+                            :loading="isLoadingRecent" :error="formErrors.contacts" />
+                    </div>
+                    <div :class="CARD">
+                        <TextField v-model="form.eventmsg" :class="FIELD" data-field="eventmsg" label="内容"
+                            :rows="isDesktop ? 8 : 2" placeholder="发生了什么？写清时间和事情经过" :error="formErrors.eventmsg" />
+                    </div>
                 </div>
-                <div :class="COLUMN" class="border-t border-line md:min-w-0 md:flex-[1_1_400px] md:border-t-0">
-                    <KpiField v-model:kpisty="form.kpisty" v-model:kpiselect="form.kpiselect"
-                        v-model:kpiselect-other="form.kpiselectOther" :field-class="FIELD" :errors="formErrors" />
+                <div class="flex flex-col gap-4 md:min-w-0 md:flex-[1_1_400px]">
+                    <div :class="CARD">
+                        <KpiField v-model:kpisty="form.kpisty" v-model:kpiselect="form.kpiselect"
+                            v-model:kpiselect-other="form.kpiselectOther" :field-class="FIELD" :errors="formErrors" />
+                    </div>
                     <div class="hidden md:block">
                         <SubmitButton :loading="isSubmitting" :disabled="isSaved" :text="submitText" />
                     </div>
                 </div>
             </div>
 
-            <div class="sticky bottom-0 z-20 mt-auto border-t border-line bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 md:hidden">
+            <div class="sticky bottom-0 z-20 mt-auto bg-page/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2.5 backdrop-blur-xl md:hidden">
                 <SubmitButton :loading="isSubmitting" :disabled="isSaved" :text="submitText" />
             </div>
         </form>
@@ -51,8 +57,8 @@ import TextField from '@/components/TextField.vue'
 import TopNav from '@/components/TopNav.vue'
 import { ChevronLeft } from 'lucide-vue-next'
 
-const COLUMN = 'px-4 md:flex md:flex-col md:gap-5 md:rounded-card md:bg-white md:p-6 md:shadow-card'
-const FIELD = 'border-b border-line py-3.5 last:border-b-0 md:border-b-0 md:py-0'
+const CARD = 'rounded-card bg-white px-4 md:px-6'
+const FIELD = 'border-b border-line py-3.5 last:border-b-0 md:py-5'
 
 const route = useRoute()
 const router = useRouter()

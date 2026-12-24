@@ -6,12 +6,12 @@
         <SummaryList v-if="flow.target" :rows="rows" />
         <div class="grid grid-cols-2 gap-2.5">
             <button type="button" :disabled="flow.launching"
-                class="h-12 rounded-lg bg-[#F2F3F5] text-base font-semibold text-ink transition-colors hover:bg-[#E8E9EB] disabled:opacity-60"
+                class="h-12 rounded-xl bg-option text-base font-semibold text-ink transition-colors hover:bg-fill disabled:opacity-60"
                 @click="flow.showConfirm = false">
                 再看看
             </button>
             <button type="button" :disabled="flow.launching"
-                class="flex h-12 items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-white transition-colors hover:bg-primary-text disabled:opacity-60"
+                class="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white transition-colors hover:bg-primary-text disabled:opacity-60"
                 @click="flow.launch()">
                 <LoaderCircle v-if="flow.launching" class="h-4 w-4 animate-spin" aria-hidden="true" />
                 {{ flow.launching ? '发起中…' : '确认发起' }}

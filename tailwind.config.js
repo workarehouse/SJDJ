@@ -21,8 +21,12 @@ export default {
                     DEFAULT: token('primary'),
                     // 链接、选中文字（对比度 5.2:1）
                     text: token('primary-text'),
-                    // 选中底色、次按钮
+                    // 浅蓝底上的文字（对比度 5:1 以上）
+                    strong: token('primary-strong'),
+                    // 次按钮、提示条底色
                     soft: token('primary-soft'),
+                    // 选中的筛选胶囊、导航底色
+                    tint: token('primary-tint'),
                 },
                 success: { DEFAULT: token('success'), soft: token('success-soft') },
                 danger: { DEFAULT: token('danger'), soft: token('danger-soft') },
@@ -32,16 +36,27 @@ export default {
                 ink: { DEFAULT: token('ink'), secondary: token('ink-secondary'), muted: token('ink-muted') },
                 page: token('page'),
                 line: token('line'),
+                // 搜索框、分段控件底色
+                fill: token('fill'),
+                // 表单中未选中的选项底色
+                option: token('option'),
             },
             borderRadius: {
-                card: '10px',
+                card: '16px',
             },
             boxShadow: {
+                // 下拉菜单
+                'menu': '0 10px 36px rgba(20,24,34,0.2), 0 0 0 1px rgba(20,24,34,0.05)',
                 'card': '0 1px 2px rgba(0,0,0,0.05)',
                 'card-elevated': '0 2px 10px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06)',
                 'button-primary': '0 4px 16px rgba(38,126,240,0.38)',
             },
             keyframes: {
+                // 内容出现时淡入并轻微上移
+                rise: {
+                    from: { opacity: 0, transform: 'translateY(8px)' },
+                    to: { opacity: 1, transform: 'none' }
+                },
                 'accordion-down': {
                     from: { height: 0 },
                     to: { height: 'var(--radix-accordion-content-height)' }
@@ -58,6 +73,7 @@ export default {
                 }
             },
             animation: {
+                rise: 'rise 0.26s cubic-bezier(0.2, 0, 0, 1) backwards',
                 'accordion-down': 'accordion-down 0.2s ease-out',
                 'accordion-up': 'accordion-up 0.2s ease-out',
                 shake: 'shake 0.3s ease-in-out'

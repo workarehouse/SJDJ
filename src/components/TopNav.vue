@@ -1,31 +1,27 @@
 <template>
-    <!-- 手机：分段切换 -->
-    <div v-if="!desktopOnly" class="sticky top-0 z-30 bg-page/95 backdrop-blur-xl md:hidden">
-        <div class="mx-auto w-full max-w-md px-4 pb-3 pt-4">
-            <div role="tablist" aria-label="页面切换" class="relative grid grid-cols-3 rounded-lg bg-[#E8E9EB] p-1">
-                <span
-                    class="pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-0.5rem)/3)] rounded-md bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                    :class="instant ? '' : 'transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]'"
-                    :style="{ transform: `translateX(${activeIndex * 100}%)` }"></span>
-                <button v-for="tab in tabs" :key="tab.value" type="button" role="tab" :aria-selected="active === tab.value"
-                    class="relative z-10 h-11 rounded-md text-[15px] transition-colors duration-200"
-                    :class="active === tab.value ? 'font-semibold text-primary-text' : 'font-medium text-ink-secondary'"
-                    @click="emit('change', tab.value)">
-                    {{ tab.label }}
-                </button>
-            </div>
+    <!-- 手机：底部标签栏；键盘弹出时收起，给输入区留空间 -->
+    <nav v-if="!desktopOnly" v-show="!hidden" aria-label="页面切换"
+        class="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E4E8] bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div class="mx-auto grid h-[55px] w-full max-w-md grid-cols-3">
+            <button v-for="tab in tabs" :key="tab.value" type="button" :aria-current="active === tab.value ? 'page' : undefined"
+                class="group flex flex-col items-center justify-center gap-0.5 transition-colors duration-200 focus-visible:-outline-offset-2"
+                :class="active === tab.value ? 'text-primary-text' : 'text-ink-secondary'" @click="emit('change', tab.value)">
+                <component :is="tab.icon" class="h-6 w-6 transition-transform duration-150 group-active:scale-90"
+                    :stroke-width="active === tab.value ? 2.1 : 1.8" aria-hidden="true" />
+                <span class="text-xs leading-4" :class="active === tab.value ? 'font-semibold' : 'font-medium'">{{ tab.label }}</span>
+            </button>
         </div>
-    </div>
+    </nav>
 
     <!-- 电脑：顶部导航栏 -->
-    <header class="sticky top-0 z-30 hidden border-b border-[#E6E7EA] bg-white md:block">
-        <div class="mx-auto flex w-full max-w-[1216px] items-center gap-8 px-8 py-2.5">
+    <header class="sticky top-0 z-30 hidden border-b border-[#E2E4E8] bg-white md:block">
+        <div class="mx-auto flex w-full max-w-[1216px] items-center gap-7 px-8 py-2">
             <span class="text-lg font-bold text-ink">事件登记</span>
             <nav class="flex gap-1" aria-label="页面切换">
                 <button v-for="tab in tabs" :key="tab.value" type="button"
                     :aria-current="active === tab.value ? 'page' : undefined"
-                    class="h-11 rounded-lg px-5 text-[15px] transition-colors duration-150"
-                    :class="active === tab.value ? 'bg-primary-soft font-semibold text-primary-text' : 'font-medium text-ink-secondary hover:bg-black/[0.04]'"
+                    class="h-11 rounded-xl px-[18px] text-[15px] transition-colors duration-150"
+                    :class="active === tab.value ? 'bg-primary-tint font-semibold text-primary-strong' : 'font-medium text-ink-secondary hover:bg-black/[0.04]'"
                     @click="emit('change', tab.value)">
                     {{ tab.label }}
                 </button>
@@ -35,21 +31,20 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ClipboardCheck, PenLine, TextSearch } from 'lucide-vue-next'
 
-const props = defineProps({
+defineProps({
     active: { type: String, default: '' },
-    // 切换时不播放滑动动画（从路由恢复时使用）
-    instant: { type: Boolean, default: false },
     // 二级页面在手机上不显示导航
     desktopOnly: { type: Boolean, default: false },
+    // 临时收起手机标签栏
+    hidden: { type: Boolean, default: false },
 })
 const emit = defineEmits(['change'])
 
 const tabs = [
-    { label: '督办', value: 'supervise' },
-    { label: '备忘录', value: 'record' },
-    { label: '查询', value: 'query' },
+    { label: '督办', value: 'supervise', icon: ClipboardCheck },
+    { label: '备忘录', value: 'record', icon: PenLine },
+    { label: '查询', value: 'query', icon: TextSearch },
 ]
-const activeIndex = computed(() => Math.max(0, tabs.findIndex(tab => tab.value === props.active)))
 </script>

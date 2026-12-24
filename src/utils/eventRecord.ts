@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 
-/** 事项记录：查询列表与人员记录页共用的取值、格式化和排序规则 */
+/** 事项记录：查询列表与人员记录页共用的取值和格式化规则 */
 export type EventRecord = Record<string, any>
 
 // 流程类型：1 督办流程（工作任务单） 2 工作方案流程 3 完成情况流程
@@ -58,11 +58,3 @@ export function formatDay(value?: string): string {
 const WEEK_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 export const formatDayWithWeek = (value?: string) =>
     value ? `${formatDay(value)} ${WEEK_NAMES[dayjs(value).day()]}` : ''
-
-/** 逾期的在最前，其余按截止日期；没有期限的（备忘录、已办结等）保持后端顺序排在后面 */
-export function sortByDue(records: EventRecord[]): EventRecord[] {
-    return records
-        .map(item => ({ item, days: daysToDue(item) ?? Infinity }))
-        .sort((a, b) => (a.days === b.days ? 0 : a.days - b.days))
-        .map(({ item }) => item)
-}

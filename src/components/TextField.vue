@@ -1,13 +1,12 @@
 <template>
-    <label class="flex flex-col gap-2">
+    <label class="group flex flex-col gap-1.5">
         <span class="flex items-baseline justify-between">
-            <span class="text-[15px] font-medium" :class="error ? 'text-error' : 'text-ink'">{{ label }}<span
-                    class="ml-0.5 text-danger">*</span></span>
+            <span class="text-[15px] font-semibold leading-5 transition-colors duration-150"
+                :class="error ? 'text-error' : 'text-ink group-focus-within:text-primary-text'">{{ label }}</span>
             <span class="text-xs tabular-nums text-ink-muted">{{ (text || '').length }}/{{ max }}</span>
         </span>
-        <textarea ref="el" v-model="text" :rows="rows" :maxlength="max" :placeholder="placeholder"
-            class="block w-full resize-none overflow-hidden rounded-lg border px-3 py-2.5 text-base leading-6 text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-primary focus:bg-white focus:outline-none focus:ring-0"
-            :class="error ? 'border-danger/60 bg-[#FFF5F6]' : 'border-page bg-page'"></textarea>
+        <textarea ref="el" v-model="text" :rows="rows" :maxlength="max" :placeholder="placeholder" aria-required="true" :aria-invalid="Boolean(error)"
+            class="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-base leading-6 text-ink placeholder:text-ink-muted focus:outline-none focus:ring-0"></textarea>
         <span v-if="error" role="alert" class="text-[13px] leading-[18px] text-error">{{ error }}</span>
     </label>
 </template>
@@ -29,8 +28,7 @@ const el = ref(null)
 const resize = () => {
     if (!el.value) return
     el.value.style.height = 'auto'
-    // 高度含边框（box-sizing: border-box），补上上下边框的 2px
-    el.value.style.height = `${el.value.scrollHeight + 2}px`
+    el.value.style.height = `${el.value.scrollHeight}px`
 }
 onMounted(resize)
 onActivated(resize)

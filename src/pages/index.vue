@@ -1,83 +1,91 @@
 <template>
-    <section class="min-h-screen bg-page md:pb-10">
-        <!-- 顶部：督办 / 备忘录 / 查询 切换 -->
-        <TopNav :active="activeTab" :instant="isRestoringTab" @change="switchTab" />
+    <!-- --tabbar：手机底部标签栏占用的高度，键盘弹出时标签栏收起 -->
+    <section class="min-h-screen bg-page pb-[var(--tabbar)] md:pb-10"
+        :style="{ '--tabbar': isKeyboardOpen ? '0px' : 'calc(56px + env(safe-area-inset-bottom))' }">
+        <!-- 督办 / 备忘录 / 查询 切换：手机在底部，电脑在顶部 -->
+        <TopNav :active="activeTab" :hidden="isKeyboardOpen" @change="switchTab" />
 
         <div class="mx-auto w-full max-w-md" :class="activeTab === 'query' ? 'md:max-w-[1216px]' : 'md:max-w-[1080px]'">
-            <Transition :css="!isRestoringTab" mode="out-in" enter-active-class="transition-all duration-200 ease-out"
-                leave-active-class="transition-all duration-150 ease-in"
-                :enter-from-class="tabDirection === 'right' ? 'translate-x-6 opacity-0' : '-translate-x-6 opacity-0'"
-                enter-to-class="translate-x-0 opacity-100" leave-from-class="translate-x-0 opacity-100"
-                :leave-to-class="tabDirection === 'right' ? '-translate-x-6 opacity-0' : 'translate-x-6 opacity-0'">
+            <!-- 标签页之间淡入淡出，不做位移，避免影响吸顶、吸底元素 -->
+            <Transition :css="!isRestoringTab" mode="out-in" enter-active-class="transition-opacity duration-200 ease-out"
+                leave-active-class="transition-opacity duration-100 ease-in" enter-from-class="opacity-0" leave-to-class="opacity-0"
+                @before-enter="scrollToTop">
 
                 <!-- 登记表单（分类由 tab 决定：督办=1，备忘录=2） -->
                 <form v-if="activeTab !== 'query'" :key="activeTab"
-                    class="flex min-h-[calc(100dvh-80px)] flex-col gap-3 md:min-h-0 md:gap-4 md:px-8 md:pt-6" novalidate
+                    class="flex min-h-[calc(100dvh-var(--tabbar))] flex-col gap-3 pt-3.5 md:min-h-0 md:gap-4 md:px-8 md:pt-7" novalidate
                     @submit.prevent="onSubmit">
-                    <h1 class="hidden text-[22px] font-semibold leading-[30px] text-ink md:block">登记{{ isSuperviseForm ? '督办' : '备忘录' }}</h1>
+                    <h1 class="px-4 text-[28px] font-bold leading-9 text-ink md:px-0 md:text-[30px] md:leading-10">登记{{ isSuperviseForm ? '督办' : '备忘录' }}</h1>
 
                     <!-- 草稿恢复提示 -->
                     <div v-if="isDraftRestored" role="status"
-                        class="mx-4 flex items-center rounded-lg bg-primary-soft pl-3.5 text-sm text-primary-text md:mx-0">
+                        class="mx-4 flex animate-rise items-center rounded-xl bg-primary-soft pl-4 text-sm text-primary-strong md:mx-0">
                         <span class="flex-1">已恢复上次未提交的内容</span>
-                        <button type="button" class="h-11 px-3.5 font-semibold" @click="resetForm">清空重填</button>
+                        <button type="button" class="h-11 px-4 font-semibold" @click="resetForm">清空重填</button>
                     </div>
 
-                    <!-- 手机为一张卡片、字段间细线分隔；电脑分左右两栏 -->
-                    <div class="mx-4 rounded-card bg-white shadow-card md:mx-0 md:flex md:flex-wrap md:items-start md:gap-4 md:bg-transparent md:shadow-none"
+                    <!-- 按内容分组为多张卡片；电脑分左右两栏 -->
+                    <div class="flex flex-col gap-3 px-4 md:flex-row md:flex-wrap md:items-start md:gap-4 md:px-0"
                         :class="isShaking ? 'animate-shake' : ''">
-                        <div :class="COLUMN" class="md:min-w-0 md:flex-[999_1_480px]">
-                            <PeopleField v-model="people" :class="FIELD" data-field="contacts" :recent="recentPeople"
-                                :loading="isLoadingRecent" :error="formErrors.contacts" />
-                            <TextField v-model="form.eventmsg" :class="FIELD" data-field="eventmsg"
-                                :label="isSuperviseForm ? '工作内容' : '内容'" :rows="isDesktop ? (isSuperviseForm ? 5 : 9) : 3"
-                                :placeholder="isSuperviseForm ? '要做什么？' : '发生了什么？写清时间和事情经过'" :error="formErrors.eventmsg" />
-                            <TextField v-if="isSuperviseForm" v-model="form.workgoal" :class="FIELD" data-field="workgoal"
-                                label="工作目标" :rows="isDesktop ? 4 : 2" placeholder="做到什么程度算完成？" :error="formErrors.workgoal" />
+                        <div class="flex flex-col gap-3 md:min-w-0 md:flex-[999_1_480px] md:gap-4">
+                            <div :class="CARD">
+                                <PeopleField v-model="people" :class="FIELD" data-field="contacts" :recent="recentPeople"
+                                    :loading="isLoadingRecent" :error="formErrors.contacts" />
+                            </div>
+                            <div :class="CARD">
+                                <TextField v-model="form.eventmsg" :class="FIELD" data-field="eventmsg"
+                                    :label="isSuperviseForm ? '工作内容' : '内容'" :rows="isDesktop ? (isSuperviseForm ? 4 : 8) : 2"
+                                    :placeholder="isSuperviseForm ? '要做什么？' : '发生了什么？写清时间和事情经过'" :error="formErrors.eventmsg" />
+                                <TextField v-if="isSuperviseForm" v-model="form.workgoal" :class="FIELD" data-field="workgoal"
+                                    label="工作目标" :rows="isDesktop ? 4 : 2" placeholder="做到什么程度算完成？" :error="formErrors.workgoal" />
+                            </div>
                         </div>
 
-                        <div :class="[COLUMN, isSuperviseForm ? 'md:flex-[1_1_320px]' : 'md:flex-[1_1_400px]']" class="border-t border-line md:min-w-0 md:border-t-0">
-                            <template v-if="isSuperviseForm">
-                                <!-- 要求完成时间 -->
-                                <div :class="FIELD" class="flex flex-col gap-2.5" data-field="findat">
-                                    <div class="flex flex-wrap justify-between gap-x-3 gap-y-1">
-                                        <span :class="labelClass('findat')">要求完成时间<span class="ml-0.5 text-danger">*</span></span>
-                                        <span class="text-[15px] font-semibold text-ink">{{ formatDayWithWeek(form.findat) }}</span>
-                                    </div>
-                                    <div class="grid grid-cols-5 gap-1.5 md:grid-cols-2 md:gap-2">
-                                        <button v-for="day in quickDays" :key="day.label" type="button" :aria-pressed="activeDayLabel === day.label"
-                                            :class="optionClass(activeDayLabel === day.label)" class="text-sm md:text-[15px]"
-                                            @click="form.findat = day.value">
-                                            {{ day.label }}
-                                        </button>
-                                        <button type="button" :aria-pressed="isCustomDay" :class="optionClass(isCustomDay)"
-                                            class="text-sm md:col-span-2 md:text-[15px]" @click="showCalendar = true">
-                                            <span class="md:hidden">选日期</span>
-                                            <span class="hidden md:inline">选择其他日期</span>
-                                        </button>
-                                    </div>
-                                    <p v-if="formErrors.findat" role="alert" class="text-[13px] leading-[18px] text-error">{{ formErrors.findat }}</p>
-                                </div>
-
-                                <!-- 是否提报工作方案 -->
-                                <div :class="FIELD" class="flex flex-col gap-1.5" data-field="needplan">
-                                    <div class="flex items-center justify-between md:flex-col md:items-stretch md:gap-2.5">
-                                        <span :class="labelClass('needplan')">是否提报工作方案<span class="ml-0.5 text-danger">*</span></span>
-                                        <div class="flex gap-1.5 md:grid md:grid-cols-2 md:gap-2">
-                                            <button v-for="opt in needPlanOptions" :key="opt.value" type="button"
-                                                :aria-pressed="form.needplan === opt.value" :class="optionClass(form.needplan === opt.value)"
-                                                class="w-14 text-[15px] md:w-auto" @click="form.needplan = opt.value">
-                                                {{ opt.label }}
+                        <div class="flex flex-col gap-4 md:min-w-0" :class="isSuperviseForm ? 'md:flex-[1_1_360px]' : 'md:flex-[1_1_400px]'">
+                            <div :class="CARD">
+                                <template v-if="isSuperviseForm">
+                                    <!-- 要求完成时间：选项下方标出具体日期，同一天的选项也能分清 -->
+                                    <div :class="FIELD" class="flex flex-col gap-2.5" data-field="findat">
+                                        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                            <span :class="labelClass('findat')">要求完成时间</span>
+                                            <span class="text-[15px] font-semibold leading-5 text-primary-text">{{ formatDayWithWeek(form.findat) }}</span>
+                                        </div>
+                                        <div class="grid grid-cols-5 gap-1.5">
+                                            <button v-for="day in quickDays" :key="day.label" type="button" :aria-pressed="activeDayLabel === day.label"
+                                                :class="optionClass(activeDayLabel === day.label)" class="flex h-[52px] flex-col items-center justify-center"
+                                                @click="pickQuickDay(day)">
+                                                <span class="text-sm leading-[19px]">{{ day.label }}</span>
+                                                <span class="text-xs font-normal leading-4">{{ day.sub }}</span>
+                                            </button>
+                                            <button type="button" :aria-pressed="isCustomDay" :class="optionClass(isCustomDay)"
+                                                class="flex h-[52px] flex-col items-center justify-center" @click="showCalendar = true">
+                                                <span class="text-sm leading-[19px]">其他</span>
+                                                <span class="text-xs font-normal leading-4">{{ isCustomDay ? dayjs(form.findat).format('M月D日') : '选日期' }}</span>
                                             </button>
                                         </div>
+                                        <p v-if="formErrors.findat" role="alert" class="text-[13px] leading-[18px] text-error">{{ formErrors.findat }}</p>
                                     </div>
-                                    <p v-if="formErrors.needplan" role="alert" class="text-[13px] leading-[18px] text-error">{{ formErrors.needplan }}</p>
-                                </div>
-                            </template>
 
-                            <!-- 备忘录：类别 + 具体事项 -->
-                            <KpiField v-else v-model:kpisty="form.kpisty" v-model:kpiselect="form.kpiselect"
-                                v-model:kpiselect-other="form.kpiselectOther" :field-class="FIELD" :errors="formErrors" />
+                                    <!-- 是否提报工作方案 -->
+                                    <div :class="FIELD" class="flex flex-col gap-1.5" data-field="needplan">
+                                        <div class="-my-1.5 flex items-center justify-between gap-3">
+                                            <span :class="labelClass('needplan')">是否提报工作方案</span>
+                                            <div class="grid shrink-0 grid-cols-[60px_60px] gap-1.5">
+                                                <button v-for="opt in needPlanOptions" :key="opt.value" type="button"
+                                                    :aria-pressed="form.needplan === opt.value" :class="optionClass(form.needplan === opt.value)"
+                                                    class="h-11 text-[15px]" @click="form.needplan = opt.value">
+                                                    {{ opt.label }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <p v-if="formErrors.needplan" role="alert" class="mt-1.5 text-[13px] leading-[18px] text-error">{{ formErrors.needplan }}</p>
+                                    </div>
+                                </template>
+
+                                <!-- 备忘录：类别 + 具体事项 -->
+                                <KpiField v-else v-model:kpisty="form.kpisty" v-model:kpiselect="form.kpiselect"
+                                    v-model:kpiselect-other="form.kpiselectOther" :field-class="FIELD" :errors="formErrors" />
+                            </div>
 
                             <div class="hidden md:block">
                                 <SubmitButton :loading="isSubmitting" :text="submitText" />
@@ -85,23 +93,28 @@
                         </div>
                     </div>
 
-                    <!-- 手机：提交按钮固定在底部 -->
-                    <div class="sticky bottom-0 z-20 mt-auto border-t border-line bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 md:hidden">
+                    <!-- 手机：提交按钮固定在标签栏上方 -->
+                    <!-- 与标签栏重叠 1px：屏幕缩放带小数时避免露出缝隙 -->
+                    <div class="sticky bottom-[calc(var(--tabbar)-1px)] z-20 mt-auto bg-page/95 px-4 py-2.5 backdrop-blur-xl md:hidden">
                         <SubmitButton :loading="isSubmitting" :text="submitText" />
                     </div>
                 </form>
 
-                <!-- 查询 -->
-                <div v-else key="query" class="px-4 pb-8 md:px-8 md:pt-3.5">
-                    <!-- 查询方式：按事项 / 按人员 -->
-                    <div role="tablist" aria-label="查询方式" class="-mt-1 mb-3 flex gap-5 md:mt-0">
-                        <button v-for="mode in queryModes" :key="mode.value" type="button" role="tab"
-                            :aria-selected="queryMode === mode.value"
-                            class="h-11 border-b-2 px-0.5 text-base font-semibold transition-colors duration-150"
-                            :class="queryMode === mode.value ? 'border-primary text-ink' : 'border-transparent text-ink-muted'"
-                            @click="switchQueryMode(mode.value)">
-                            {{ mode.label }}
-                        </button>
+                <!-- 查询：电脑端标题、切换、搜索框同一行 -->
+                <div v-else key="query" class="md:flex md:flex-wrap md:items-center md:px-8 md:pt-7">
+                    <div class="flex items-center justify-between px-4 pb-1 pt-3.5 md:gap-5 md:p-0">
+                        <h1 class="text-[28px] font-bold leading-9 text-ink md:text-[30px] md:leading-10">查询</h1>
+                        <!-- 查询方式：按事项 / 按人员；点击区 44px，外观 36px -->
+                        <div role="group" aria-label="查询方式" class="relative grid h-11 w-[164px] grid-cols-2 md:w-[180px]">
+                            <span class="absolute inset-x-0 inset-y-1 rounded-[10px] bg-fill" aria-hidden="true"></span>
+                            <span class="absolute inset-y-1.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-white shadow-[0_1px_3px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
+                                :class="queryMode === 'person' ? 'translate-x-full' : ''" aria-hidden="true"></span>
+                            <button v-for="mode in queryModes" :key="mode.value" type="button" :aria-pressed="queryMode === mode.value"
+                                class="relative rounded-lg text-sm font-semibold transition-colors duration-200"
+                                :class="queryMode === mode.value ? 'text-ink' : 'text-ink-secondary'" @click="switchQueryMode(mode.value)">
+                                {{ mode.label }}
+                            </button>
+                        </div>
                     </div>
 
                     <EventBriefList v-if="queryMode === 'event'" />
@@ -115,7 +128,7 @@
             :class="isDesktop ? 'desktop-calendar' : ''" @confirm="onCalendarConfirm" />
 
         <!-- 提交成功：摘要面板 -->
-        <AppSheet v-model:show="showSuccess" label="提交成功">
+        <AppSheet v-model:show="showSuccess" label="提交成功" closable>
             <div class="flex flex-col items-center gap-2.5">
                 <span class="flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-success" aria-hidden="true">
                     <Check class="h-7 w-7" :stroke-width="2.6" />
@@ -123,11 +136,11 @@
                 <h2 class="text-xl font-semibold text-ink">提交成功</h2>
             </div>
             <SummaryList :rows="submittedRows" />
-            <button type="button" class="h-12 rounded-lg bg-primary text-base font-semibold text-white transition-colors hover:bg-primary-text active:bg-primary-text"
+            <button type="button" class="h-12 rounded-xl bg-primary text-base font-semibold text-white transition-colors hover:bg-primary-text active:bg-primary-text"
                 @click="showSuccess = false">
                 再登记一条
             </button>
-            <button type="button" class="h-12 rounded-lg bg-primary-soft text-base font-semibold text-primary-text transition-colors hover:bg-[#DCE9FD]"
+            <button type="button" class="h-12 rounded-xl bg-primary-soft text-base font-semibold text-primary-strong transition-colors hover:bg-primary-tint"
                 @click="viewRecords">
                 查看记录
             </button>
@@ -143,6 +156,7 @@ import http from '@/utils/http'
 import { clearDraft, loadDraft, saveDraft } from '@/utils/draft'
 import { formatDayWithWeek } from '@/utils/eventRecord'
 import { useIsDesktop } from '@/hooks/useIsDesktop'
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen'
 import { useRecentPeople } from '@/hooks/useRecentPeople'
 import AppSheet from '@/components/AppSheet.vue'
 import EventBriefList from '@/components/EventBriefList.vue'
@@ -160,8 +174,9 @@ defineOptions({ name: 'index' })
 const route = useRoute()
 const router = useRouter()
 const isDesktop = useIsDesktop()
+const isKeyboardOpen = useKeyboardOpen()
 
-// ===== 顶部切换 =====
+// ===== 督办 / 备忘录 / 查询 切换 =====
 const TABS = ['supervise', 'record', 'query']
 const isValidTab = tab => TABS.includes(tab)
 
@@ -169,7 +184,6 @@ const draft = loadDraft()
 // 没有指定页签时，回到草稿所在的页签
 const initialTab = isValidTab(route.query.tab) ? route.query.tab : (draft?.form?.logsty === '2' ? 'record' : 'supervise')
 const activeTab = ref(initialTab)
-const tabDirection = ref('right')
 const isRestoringTab = ref(false)
 
 const syncTabFromRoute = async () => {
@@ -183,15 +197,19 @@ const syncTabFromRoute = async () => {
 
 const switchTab = (nextTab) => {
     if (nextTab === activeTab.value) return
-    tabDirection.value = TABS.indexOf(nextTab) > TABS.indexOf(activeTab.value) ? 'right' : 'left'
     activeTab.value = nextTab
     if (nextTab === 'query') fetchRecentPeople()
     router.replace({ query: { ...route.query, tab: nextTab } })
 }
 
+// 切换页签后从顶部开始看；从路由恢复时保留原来的滚动位置
+const scrollToTop = () => {
+    if (!isRestoringTab.value) window.scrollTo(0, 0)
+}
+
 // ===== 登记表单 =====
-const COLUMN = 'px-4 md:flex md:flex-col md:gap-5 md:rounded-card md:bg-white md:p-6 md:shadow-card'
-const FIELD = 'border-b border-line py-3.5 last:border-b-0 md:border-b-0 md:py-0'
+const CARD = 'rounded-card bg-white px-4 md:px-6'
+const FIELD = 'border-b border-line py-3.5 last:border-b-0 md:py-5'
 
 const emptyForm = () => ({
     eventmsg: '',
@@ -216,10 +234,10 @@ const needPlanOptions = [
     { label: '否', value: 'N' },
 ]
 
-const labelClass = field => ['text-[15px] font-medium', formErrors[field] ? 'text-error' : 'text-ink']
+const labelClass = field => ['text-[15px] font-semibold leading-5', formErrors[field] ? 'text-error' : 'text-ink']
 const optionClass = selected => [
-    'h-11 whitespace-nowrap rounded-lg border font-medium transition-colors duration-150',
-    selected ? 'border-primary bg-primary-soft text-primary-text' : 'border-[#E6E7EA] bg-white text-ink hover:bg-black/[0.02]',
+    'whitespace-nowrap rounded-xl font-semibold transition duration-200 active:scale-95',
+    selected ? 'bg-primary text-white' : 'bg-option text-ink hover:bg-fill',
 ]
 
 // ===== 要求完成时间 =====
@@ -236,10 +254,18 @@ const quickDays = computed(() => {
         { label: now.day() === 6 || now.day() === 0 ? '下周五' : '本周五', value: now.add(toFriday, 'day') },
         { label: '一周后', value: now.add(7, 'day') },
         { label: '月底', value: now.endOf('month') },
-    ].map(day => ({ ...day, value: day.value.format(DATE_FORMAT) }))
+    ].map(({ label, value }) => ({ label, value: value.format(DATE_FORMAT), sub: value.format(value.isSame(now, 'month') ? 'D日' : 'M月D日') }))
 })
-// 日期相同时只高亮第一个
-const activeDayLabel = computed(() => quickDays.value.find(day => day.value === form.findat)?.label)
+// 不同选项可能是同一天（如 24 日的「一周后」和「月底」），优先高亮用户点的那个，否则高亮第一个
+const pickedDayLabel = ref('')
+const pickQuickDay = (day) => {
+    pickedDayLabel.value = day.label
+    form.findat = day.value
+}
+const activeDayLabel = computed(() => {
+    const matched = quickDays.value.filter(day => day.value === form.findat)
+    return (matched.find(day => day.label === pickedDayLabel.value) ?? matched[0])?.label
+})
 const isCustomDay = computed(() => Boolean(form.findat) && !activeDayLabel.value)
 
 const onCalendarConfirm = (date) => {
