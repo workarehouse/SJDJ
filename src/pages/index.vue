@@ -50,7 +50,7 @@
                                             <span class="field-label">要求完成时间</span>
                                             <span class="text-[15px] font-semibold leading-5 text-primary-text">{{ formatDayWithWeek(form.findat) }}</span>
                                         </div>
-                                        <div class="grid grid-cols-5 gap-1.5">
+                                        <div class="grid grid-cols-4 gap-1.5">
                                             <button v-for="day in quickDays" :key="day.label" type="button" :aria-pressed="activeDayLabel === day.label"
                                                 :class="optionClass(activeDayLabel === day.label)" class="flex h-[52px] flex-col items-center justify-center"
                                                 @click="pickQuickDay(day)">
@@ -265,7 +265,6 @@ const quickDays = computed(() => {
     const now = dayjs(today.value)
     const toFriday = (5 - now.day() + 7) % 7
     return [
-        { label: '明天', value: now.add(1, 'day') },
         // 周末时「本周五」已过，改为下周五
         { label: now.day() === 6 || now.day() === 0 ? '下周五' : '本周五', value: now.add(toFriday, 'day') },
         { label: '一周后', value: now.add(7, 'day') },

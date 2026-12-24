@@ -33,19 +33,9 @@
 
         <!-- 督办流程进度：已发起的可点开查看 -->
         <div v-else class="mt-auto pt-3">
-            <!-- 完成情况：已完成数 / 总数，全部完成时变绿 -->
-            <div v-if="progress" class="flex items-center gap-2.5 pb-3 text-[13px] leading-5">
-                <span class="shrink-0 text-ink-secondary">完成情况</span>
-                <span class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                    <span class="block h-full rounded-full transition-[width] duration-300 ease-standard"
-                        :class="progress.percent >= 100 ? 'bg-success' : 'bg-primary'" :style="{ width: `${progress.percent}%` }"></span>
-                </span>
-                <span class="shrink-0 font-medium tabular-nums" :class="progress.percent >= 100 ? 'text-success' : 'text-ink'"
-                    :aria-label="`已完成 ${progress.done}，共 ${progress.total}`">{{ progress.done }}/{{ progress.total }}</span>
-            </div>
             <div class="grid auto-cols-fr grid-flow-col gap-2 border-t border-line">
                 <button v-for="step in steps" :key="step.procsty" type="button" :disabled="!step.canView"
-                    :aria-label="`${step.canView ? '查看' : ''}${step.label}，${step.text}`"
+                    :aria-label="`${step.canView ? '查看' : ''}${step.label}，${step.text}${step.progress ? `，进度 ${step.progress}` : ''}`"
                     class="group flex min-h-11 min-w-0 items-center gap-1.5 whitespace-nowrap text-left text-[13px] disabled:cursor-default"
                     @click="emit('view', item, step.procsty)">
                     <svg viewBox="0 0 16 16" class="h-4 w-4 shrink-0" :class="step.tone.icon" aria-hidden="true">
@@ -55,6 +45,7 @@
                     </svg>
                     <span class="font-medium text-ink-secondary">{{ step.label }}</span>
                     <span class="truncate" :class="step.tone.text">{{ step.text }}</span>
+                    <span v-if="step.progress" class="-ml-0.5 shrink-0 font-medium tabular-nums" :class="step.tone.text">{{ step.progress }}</span>
                     <ChevronRight v-if="step.canView" aria-hidden="true"
                         class="-ml-1 h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5" />
                 </button>
@@ -73,8 +64,8 @@ import defaultAvatar from '@/assets/default-avatar.svg'
 import { useAvatars } from '@/hooks/useAvatars'
 import { isLaunching } from '@/hooks/useLaunching'
 import {
-    assigneeText, daysToDue, finishProgress, formatDay, getStateText, isMemo, isVoid,
-    PROC_FINISH, PROC_PLAN, PROC_TASK,
+    assigneeText, daysToDue, formatDay, getStateText, isMemo, isVoid,
+    planProgress, PROC_FINISH, PROC_PLAN, PROC_TASK,
 } from '@/utils/eventRecord'
 import { ChevronRight } from 'lucide-vue-next'
 
@@ -105,8 +96,6 @@ const detailText = computed(() => (memo.value ? props.item.kpistyitem : props.it
 // 刚登记或刚发起、流程系统还没同步：显示「发起中」，不显示发起按钮
 const launching = computed(() => isLaunching(props.item))
 const canLaunch = computed(() => !memo.value && props.item.state === 'C' && !launching.value)
-
-const progress = computed(() => finishProgress(props.item))
 
 const GRAY = 'bg-line text-ink-secondary'
 
@@ -143,19 +132,24 @@ const TONES = {
 const DONE = { text: 'text-success', icon: 'text-success', mark: CHECK }
 
 // 左侧固定显示任务单；右侧方案和完成报告只显示一个，需要提报方案的只显示方案
-// 方案、完成报告仅创建未发起时按「未发起」处理
+// 方案、完成报告仅创建未发起时按「未发起」处理；方案发起后在状态后面显示进度数
 const steps = computed(() => {
     const { item } = props
     return [
         { procsty: PROC_TASK, label: '任务单', state: item.state },
         item.submitflg === 'Y'
-            ? { procsty: PROC_PLAN, label: '方案', state: item.wkstate }
+            ? { procsty: PROC_PLAN, label: '方案', state: item.wkstate, count: planProgress(item) }
             : { procsty: PROC_FINISH, label: '完成报告', state: item.finstate },
-    ].map(({ procsty, label, state }) => {
+    ].map(({ procsty, label, state, count }) => {
         const waiting = procsty === PROC_TASK && state === 'C'
         const canView = Boolean(state) && state !== 'C'
         const started = canView || waiting
-        return { procsty, label, canView, started, text: started ? getStateText(state) : '未发起', tone: started ? (TONES[state] ?? DONE) : NOT_STARTED }
+        return {
+            procsty, label, canView, started,
+            text: started ? getStateText(state) : '未发起',
+            progress: started ? count : '',
+            tone: started ? (TONES[state] ?? DONE) : NOT_STARTED,
+        }
     })
 })
 </script>
