@@ -171,6 +171,7 @@ import AppSheet from '@/components/AppSheet.vue'
 import EventBriefList from '@/components/EventBriefList.vue'
 import FieldError from '@/components/FieldError.vue'
 import KpiField from '@/components/KpiField.vue'
+import { getAllKpiOptions } from '@/enum'
 import PeopleField from '@/components/PeopleField.vue'
 import PersonQuery from '@/components/PersonQuery.vue'
 import PullRefresh from '@/components/PullRefresh.vue'
@@ -295,6 +296,8 @@ if (draft?.form) {
     delete form.logsty
     // 已过去的日期不再带出
     if (form.findat && form.findat < today.value) form.findat = ''
+    // 选项调整后，草稿里已不存在的具体事项需重新选择
+    if (form.kpiselect !== '其他' && !getAllKpiOptions().includes(form.kpiselect)) form.kpiselect = ''
     people.value = Array.isArray(draft.people) ? draft.people : []
     isDraftRestored.value = true
 }
